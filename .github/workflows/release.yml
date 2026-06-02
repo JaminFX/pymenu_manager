@@ -32,7 +32,7 @@ jobs:
             --icon="./logo.ico" `
             --manifest="./pymenu_manager.manifest" `
             --name="PyMenu Manager" `
-            "pymenu_manager_v3.5.py"
+            "pymenu_manager.py"
 
       - name: Package as ZIP
         run: |
