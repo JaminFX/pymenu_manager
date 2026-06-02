@@ -1,0 +1,68 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'   # 推送 v3.5、v3.6 等 tag 时自动触发
+
+jobs:
+  build:
+    runs-on: windows-latest   # Windows 打包，生成 .exe
+
+    permissions:
+      id-token: write      # 用于 Attestation 签名（OIDC token）
+      contents: write      # 用于创建 Release
+      attestations: write  # 用于生成 Attestation
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PyInstaller
+        run: pip install pyinstaller
+
+      - name: Build Executable
+        run: |
+          pyinstaller --windowed --noconfirm --clean `
+            --icon="./logo.ico" `
+            --manifest="./pymenu_manager.manifest" `
+            --name="PyMenu Manager" `
+            "pymenu_manager_v3.5.py"
+
+      - name: Package as ZIP
+        run: |
+          $version = "${{ github.ref_name }}"
+          $zipName = "PyMenu_Manager_${version}_portable.zip"
+          Compress-Archive -Path "dist\PyMenu Manager\*" -DestinationPath "dist\${zipName}"
+          echo "ZIP_NAME=${zipName}" >> $env:GITHUB_ENV
+        shell: pwsh
+
+      - name: Attest Build Provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: 'dist\*.zip'   # 指向最终发布产物
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist\*.zip
+          generate_release_notes: true
+          body: |
+            ## PyMenu Manager ${{ github.ref_name }}
+
+            将 Python 脚本一键集成到 Windows 右键菜单的可视化管理工具。
+
+            ### 安装方法
+            1. 下载 `PyMenu_Manager_${{ github.ref_name }}_portable.zip`
+            2. 解压到任意固定目录
+            3. 双击 `PyMenu Manager.exe` 运行（会自动请求管理员权限）
+
+            ### 系统要求
+            - Windows 10 / 11
+            - 无需安装 Python（已打包内置）
+            - 需要管理员权限（注册表操作）
