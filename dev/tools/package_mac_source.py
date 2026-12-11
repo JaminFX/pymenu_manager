@@ -12,7 +12,7 @@ def main():
     output = ROOT / 'release/macOS'
     output.mkdir(parents=True, exist_ok=True)
     archive = output / f'PyMenuManager-v{version}-Mac-source.zip'
-    files = [ROOT/'.gitignore', ROOT/'.github/workflows/macos.yml']
+    files = [ROOT/'.gitignore', ROOT/'.gitattributes', ROOT/'README.md', ROOT/'.github/workflows/macos.yml']
     for directory in [SRC, DEV/'tools', DEV/'tests', DEV/'installer']:
         files.extend(p for p in directory.rglob('*') if p.is_file()
                      and '__pycache__' not in p.parts and p.suffix != '.pyc')

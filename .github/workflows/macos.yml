@@ -5,6 +5,9 @@ on:
     branches: [macos-v4.4.0]
 permissions:
   contents: read
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   mac:
     strategy:
