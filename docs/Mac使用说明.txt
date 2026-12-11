@@ -4,7 +4,8 @@ Mac 端用途
 将可信 Python 脚本加入 Finder 的“快速操作 / 服务”，支持选中文件或文件夹后运行。
 管理器不使用管理员权限；不会修改 Windows 注册表，也不支持文件夹或桌面空白处菜单。
 “通用”包含共用 Windows/macOS 代码；Mac 构建默认 universal2，同一 .app 覆盖 Apple Silicon 与 Intel。
-只有在 macOS 上完成构建和原生验证后才会产生 .app / DMG。Windows 上的单元或模拟界面测试不能替代该验证。
+已通过 macOS 15 的 Intel 与 Apple Silicon 云端构建、原生 Automator 测试及打包 GUI 启动验证，产物位于 release/macOS。
+测试包尚未 Developer ID 签名或公证；Finder 菜单显示、触控板、多屏和授权交互仍需人工验收。
 
 安装与首次使用
 1. 在 Mac 上构建得到 DMG 后，把其中 PyMenu Manager.app 拖到 Applications。
@@ -44,7 +45,10 @@ Mac 本机构建（项目根目录）
 GitHub 构建
 .github/workflows/macos.yml 只通过手动 workflow_dispatch 运行，不自动发布 Release。
 分别在 macos-15（Apple Silicon）与 macos-15-intel 验证 universal2；官方 Python 安装器及第三方 Action 固定摘要。
-当前电脑是 Windows。尚未运行此工作流前，不能声称 Finder 菜单、Mac 废纸篓、触控板、多屏和 DMG 已实机验证。
+已完成的云端验证：https://github.com/JaminFX/pymenu_manager/actions/runs/48892320366
+构建源提交：26913c017fe0315a2034106a9e581a45e1e44bd1。
+本地 Windows 测试 97 项：96 通过、1 跳过。两个 Mac runner 各 97 项：87 通过、10 项 Windows 专用测试跳过。
+云端测试确认工作流参数与执行、禁用保留脚本、双架构、签名完整性及打包程序启动；不等同于人工 Finder/触控板/多屏验收。
 
 官方参考
 https://support.apple.com/guide/automator/create-workflows-aut7cac58839/mac

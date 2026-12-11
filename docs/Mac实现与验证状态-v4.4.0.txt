@@ -1,8 +1,9 @@
-PyMenu Manager v4.4.0 · Mac 开发预览源码
+PyMenu Manager v4.4.0 · Mac 通用测试包与源码
 
 交付状态
 本次提供 Windows/macOS 共用源码与 Mac universal2 构建流程。
-当前主机是 Windows；尚未生成或原生验证 Mac .app / DMG。
+已在 Intel / Apple Silicon 的 macOS 15 云端环境完成原生构建与自动验证，DMG 已下载并校验。
+安装包：release/macOS/PyMenuManager-v4.4.0-universal2.dmg；包含 x86_64 与 arm64。
 源码压缩包不是独立程序或安装包，需要 Mac 上已安装 Python 3.14 和 Tk。
 解压后双击 dev/启动Mac.command 可运行源码。
 
@@ -13,19 +14,24 @@ PyMenu Manager v4.4.0 · Mac 开发预览源码
 - universal2 双架构构建、签名检查和可选 Developer ID 公证流程。
 - Windows 本地 97 项单元测试：96 项通过，1 项按环境跳过。
 - Mac 界面分支在 Windows 上模拟测试：注册/禁用/启用、主题、设置、关于与拖拽回调通过。
+- Mac 两个平台各 97 项单元测试：87 通过，10 项 Windows 专用测试跳过。
+- 两个平台的真实 Automator 工作流运行、带引号和多选参数传递、禁用保留脚本测试通过。
+- 两个平台的 universal2 构建、签名完整性与打包 GUI 启动检查通过。
 模拟测试不能证明原生 Finder 或 Mac 图形系统行为。
 
 仍需 Mac 上完成
-- 执行 dev/tools/verify_mac_native.py，验证 Automator 工作流真实运行。
-- Intel 和 Apple Silicon 上的启动、Finder 右键调用、系统服务刷新。
+- Finder 右键菜单实际显示、调用及系统服务刷新的人机交互验收。
 - 触控板、多显示器定位、亮暗跟随、应用/Dock 拖拽及废纸篓授权。
-- 打包 DMG 并测试安装；公开分发前处理 Developer ID 签名与公证。
+- DMG 拖入 Applications 的安装交互验收；公开分发前处理 Developer ID 签名与公证。
 
 构建入口
 Mac 本地：bash dev/build_macos.command
 GitHub：上传本源码到可写仓库，手动运行 .github/workflows/macos.yml。
 构建流程包含原生工作流测试，未通过不会输出正式 DMG。
-当前 GitHub 连接没有可用仓库，因此尚未提交源码或运行远端构建。
+仓库：JaminFX/pymenu_manager，验证分支：macos-v4.4.0。
+已通过构建：https://github.com/JaminFX/pymenu_manager/actions/runs/48892320366
+构建源提交：26913c017fe0315a2034106a9e581a45e1e44bd1。
+本机现有 Git 身份完成推送与构建；GitHub 插件连接只有读取权限，未更改插件授权。
 
 兼容边界
 Mac 不支持 Windows 注册表菜单及桌面/文件夹空白处菜单。

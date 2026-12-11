@@ -6,5 +6,5 @@ Windows 继续使用原有全局右键菜单、管理员模式、原生拖拽和
 增加无第三方运行依赖的 PNG 图层 ICO 解码；Mac 使用系统字体及 Finder 废纸篓接口。
 新增 macOS universal2 构建、原生 Automator 参数执行测试、DMG 及签名完整性检查，并提供 Intel/Apple Silicon 手动 CI。
 
-状态说明：Windows 主机可验证共用逻辑和 Windows 回归，不能生成或实测 Mac .app / DMG。
-Mac 实机原生验证及 Finder 菜单/权限/触控板/多屏验收仍需可用 macOS 构建环境；详情见 docs/Mac使用说明.txt。
+2026-12-12：Intel 与 Apple Silicon 的 macOS 云端原生测试、双架构 DMG 构建及 GUI 启动验证通过。
+Mac 测试包已下载校验；尚未 Apple Developer ID 签名与公证，Finder 菜单交互、权限、触控板及多屏仍需人工验收。

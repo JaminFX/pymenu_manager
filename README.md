@@ -2,7 +2,8 @@
 
 Windows 右键菜单与 macOS Finder 快速操作的 Python 脚本管理器。
 
-当前共用源码：v4.4.0。Mac 版处于原生验证阶段；构建通过前不视为可分发版本。
+当前共用源码：v4.4.0。Mac 测试包已通过 Intel / Apple Silicon 云端原生测试、双架构构建与打包启动验证。
+当前未做 Apple Developer ID 签名与公证，Finder 菜单交互、触控板和多屏仍需人工验收。
 
 ## 功能
 
