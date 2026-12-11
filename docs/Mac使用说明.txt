@@ -1,0 +1,52 @@
+PyMenu Manager v4.4.0 · Windows / macOS 通用源码
+
+Mac 端用途
+将可信 Python 脚本加入 Finder 的“快速操作 / 服务”，支持选中文件或文件夹后运行。
+管理器不使用管理员权限；不会修改 Windows 注册表，也不支持文件夹或桌面空白处菜单。
+“通用”包含共用 Windows/macOS 代码；Mac 构建默认 universal2，同一 .app 覆盖 Apple Silicon 与 Intel。
+只有在 macOS 上完成构建和原生验证后才会产生 .app / DMG。Windows 上的单元或模拟界面测试不能替代该验证。
+
+安装与首次使用
+1. 在 Mac 上构建得到 DMG 后，把其中 PyMenu Manager.app 拖到 Applications。
+2. 未提供 Developer ID 签名、公证凭据时构建使用 ad-hoc 签名，仅作为测试包；正式公开分发前建议签名并公证。
+3. 运行用户脚本需要另外安装 Python 3 和脚本自己的依赖。管理器自带的 Python 运行库仅供管理器使用。
+   可从 python.org 安装，或在设置中选择已有解释器。不会自动运行 /usr/bin/python3 开发工具占位入口。
+4. 添加或批量加载 .py/.pyw 脚本，逐项设置名称、图标、文件/文件夹范围，再注册快速操作。
+5. 在 Finder 选中目标文件或文件夹，从右键“快速操作 / 服务”调用。
+   若尚未显示，在系统设置的键盘快捷键“服务”中检查启用状态；菜单位置与名称由 macOS 决定。
+6. 多选时逐项执行脚本，每次通过 sys.argv[1] 传入一个完整路径；工作目录为脚本所在文件夹。
+7. 修改解释器后点击主界面的“修复”更新已有操作。
+
+脚本管理
+禁用只移除这个管理器创建的快速操作，脚本及资源不删除。
+迁入内部后存放于用户数据目录的 pymenu_scripts，每个脚本有独立目录；可附带模板和配置。
+“清除内部脚本”确认后将整个脚本库移到 Mac 废纸篓，并移除对应操作；先备份配置，失败尝试回滚。
+移到废纸篓使用 Finder，首次可能需要系统授权。失败或取消时不会退回到永久删除。
+拖拽加载：把脚本拖到应用图标或 Dock 图标；单个填入表单，多个打开批量编辑。第一版不承诺窗口内原生拖拽。
+Lucide、表情及包含 PNG 图层的 ICO 可用于列表。旧 DIB ICO 在 Mac 显示默认图标；Finder 菜单图标显示遵循系统限制。
+
+数据位置
+用户数据：~/Library/Application Support/PyMenu Manager/
+快速操作：~/Library/Services/PyMenu-PyMenu_*.workflow
+只管理带本软件所有权标记的工作流；其他快速操作不会覆盖或删除。
+配置文件、pymenu_icons、pymenu_scripts、pymenu_backups 应一起备份。卸载 .app 不自动删除这些用户数据。
+Windows 与 Mac 的绝对路径不同，应在对应电脑重新选择脚本位置。使用 winreg、win32com、盘符或 Windows 命令的脚本仍需自行适配。
+
+Mac 本机构建（项目根目录）
+先安装 python.org universal2 Python 3.14，推荐 3.14.11。
+执行：bash dev/build_macos.command
+默认验证双架构，执行单元测试、真实 Automator 工作流、带空格/引号路径、打包程序启动和签名完整性检查，再输出 DMG。
+只在这些检查通过后发布至 release/macOS；构建临时文件位于 dev/build/macos。
+可用 --arch arm64 / --arch x86_64 单独构建。默认命令带 --arch universal2，可后接其他参数覆盖。
+正式签名：bash dev/build_macos.command --codesign-identity 'Developer ID Application: ...' --notary-profile '已存在的钥匙串配置名'
+签名证书和公证凭据由用户自己的钥匙串管理，不写入源码。
+
+GitHub 构建
+.github/workflows/macos.yml 只通过手动 workflow_dispatch 运行，不自动发布 Release。
+分别在 macos-15（Apple Silicon）与 macos-15-intel 验证 universal2；官方 Python 安装器及第三方 Action 固定摘要。
+当前电脑是 Windows。尚未运行此工作流前，不能声称 Finder 菜单、Mac 废纸篓、触控板、多屏和 DMG 已实机验证。
+
+官方参考
+https://support.apple.com/guide/automator/create-workflows-aut7cac58839/mac
+https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/SysServices/Articles/properties.html
+https://pyinstaller.org/en/stable/feature-notes.html

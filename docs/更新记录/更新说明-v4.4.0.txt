@@ -1,0 +1,10 @@
+PyMenu Manager v4.4.0 · Windows / macOS 通用实现
+
+新增 macOS 当前用户 Finder 快速操作：文件、文件夹、逐项注册、禁用、编辑、修复与内部脚本库。
+新增脚本 Python 解释器设置；源路径和用户数据不写进 .app。支持应用/Dock 图标拖入、系统亮暗外观及 Command+A。
+Windows 继续使用原有全局右键菜单、管理员模式、原生拖拽和回收站，不迁移现有用户配置。
+增加无第三方运行依赖的 PNG 图层 ICO 解码；Mac 使用系统字体及 Finder 废纸篓接口。
+新增 macOS universal2 构建、原生 Automator 参数执行测试、DMG 及签名完整性检查，并提供 Intel/Apple Silicon 手动 CI。
+
+状态说明：Windows 主机可验证共用逻辑和 Windows 回归，不能生成或实测 Mac .app / DMG。
+Mac 实机原生验证及 Finder 菜单/权限/触控板/多屏验收仍需可用 macOS 构建环境；详情见 docs/Mac使用说明.txt。

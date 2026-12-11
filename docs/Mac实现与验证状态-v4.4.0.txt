@@ -1,0 +1,33 @@
+PyMenu Manager v4.4.0 · Mac 开发预览源码
+
+交付状态
+本次提供 Windows/macOS 共用源码与 Mac universal2 构建流程。
+当前主机是 Windows；尚未生成或原生验证 Mac .app / DMG。
+源码压缩包不是独立程序或安装包，需要 Mac 上已安装 Python 3.14 和 Tk。
+解压后双击 dev/启动Mac.command 可运行源码。
+
+已完成
+- Finder 文件/文件夹快速操作的生成、启用、禁用及修复适配。
+- 当前用户数据目录、外部 Python 解释器选择、Finder 废纸篓适配。
+- Mac 字体、菜单范围、主题检测、快捷键和应用/Dock 拖拽入口适配。
+- universal2 双架构构建、签名检查和可选 Developer ID 公证流程。
+- Windows 本地 97 项单元测试：96 项通过，1 项按环境跳过。
+- Mac 界面分支在 Windows 上模拟测试：注册/禁用/启用、主题、设置、关于与拖拽回调通过。
+模拟测试不能证明原生 Finder 或 Mac 图形系统行为。
+
+仍需 Mac 上完成
+- 执行 dev/tools/verify_mac_native.py，验证 Automator 工作流真实运行。
+- Intel 和 Apple Silicon 上的启动、Finder 右键调用、系统服务刷新。
+- 触控板、多显示器定位、亮暗跟随、应用/Dock 拖拽及废纸篓授权。
+- 打包 DMG 并测试安装；公开分发前处理 Developer ID 签名与公证。
+
+构建入口
+Mac 本地：bash dev/build_macos.command
+GitHub：上传本源码到可写仓库，手动运行 .github/workflows/macos.yml。
+构建流程包含原生工作流测试，未通过不会输出正式 DMG。
+当前 GitHub 连接没有可用仓库，因此尚未提交源码或运行远端构建。
+
+兼容边界
+Mac 不支持 Windows 注册表菜单及桌面/文件夹空白处菜单。
+脚本库管理不会自动把 Windows 专用脚本转换为 Mac 脚本。
+现有 Windows v4.3.11 的 dist、release 与个人数据保持不变。

@@ -1,0 +1,40 @@
+name: macOS universal2 build and native checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos-v4.4.0]
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYMENU_BUILD_PYTHON: /Library/Frameworks/Python.framework/Versions/3.14/bin/python3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install official universal2 Python with pinned digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 https://www.python.org/ftp/python/3.14.11/python-3.14.11-macos11.pkg -o "$RUNNER_TEMP/python.pkg"
+          echo "ce89b7aaf6567e80fb08ff2e99626c5779ebf40cba81bcae477060a4b7eefbf9  $RUNNER_TEMP/python.pkg" | shasum -a 256 -c -
+          sudo /usr/sbin/installer -pkg "$RUNNER_TEMP/python.pkg" -target /
+      - name: Native tests, universal2 app and DMG
+        shell: bash
+        run: bash dev/build_macos.command
+      - name: Upload tested artifacts and reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: PyMenuManager-universal2-${{ matrix.os }}
+          if-no-files-found: warn
+          path: |
+            release/macOS/*.dmg
+            release/macOS/SHA256SUMS.txt
+            dev/security/mac-*.json

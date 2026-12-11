@@ -1,132 +1,47 @@
-# ⚡ PyMenu Manager
+# PyMenu Manager
 
-> 将 Python 脚本一键集成到 Windows 右键菜单的可视化管理工具
+Windows 右键菜单与 macOS Finder 快速操作的 Python 脚本管理器。
 
-![Version](https://img.shields.io/badge/version-v3.4-7c5cfc?style=flat-square)
-![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-blue?style=flat-square)
-![Python](https://img.shields.io/badge/python-3.8%2B-3776AB?style=flat-square)
-![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)
+当前共用源码：v4.4.0。Mac 版处于原生验证阶段；构建通过前不视为可分发版本。
 
----
+## 功能
 
-## 📖 简介
+- 注册、启用、禁用与移除脚本菜单，支持批量编辑和图标配置。
+- 外部脚本引用与内部脚本库；禁用菜单时保留脚本。
+- 亮色、暗色及跟随系统；支持设置保存。
+- Windows：文件、文件夹、文件夹空白处及桌面空白处的全局菜单，需要管理员权限。
+- Mac：当前用户的 Finder 文件/文件夹快速操作，不支持空白处菜单。
 
-PyMenu Manager 是一款面向 Windows 用户的 Python 脚本右键菜单集成工具。无需手动编辑注册表，通过可视化界面即可将任意 `.py` 脚本注册为右键菜单项，支持 Emoji 图标和自定义 `.ico` 图标，适用于文件、文件夹、文件夹空白处、桌面空白等多种右键场景。
+Mac 的用户脚本需要另外安装 Python 和脚本依赖。Windows 专用脚本不会自动转换为 Mac 脚本。
 
-概念 / 出品：**JaminFX**
-开发：**Claude · Anthropic**
+## 运行与构建
 
----
+使用 Python 3.14（含 Tk）。应用运行本身没有额外 pip 依赖；构建依赖按平台锁定。
 
-## ✨ 功能特性
-
-- 一键将 `.py` 脚本注册到 Windows 右键菜单，无需手动修改注册表
-- 支持四种右键场景：右键文件 / 右键文件夹 / 文件夹空白处 / 桌面空白
-- 内置 100+ Emoji 图标分类选择器，支持上传自定义 `.ico` 文件
-- 启用 / 禁用 / 移除菜单项，实时刷新列表状态
-- 🔨 修复模式：一键重新写入所有菜单项，修复因 Emoji 兼容性导致的注册表写入问题
-- 自动检测并使用系统 Python 解释器，兼容多版本 Python 共存环境
-- 启动时自动请求管理员权限，无需手动右键"以管理员身份运行"
-- 深色 UI 风格，支持 Windows 10 / 11
-
----
-
-## 🖥 使用方法
-
-### 方式一：直接使用 EXE（推荐，无需安装 Python）
-
-1. 前往 [Releases](../../releases) 页面下载最新版 `pymenu_manager_vX.X_portable.zip`
-2. 解压到任意目录
-3. 双击 `pymenu_manager_vX.X.exe` 运行（会自动弹出 UAC 管理员权限请求，点「是」即可）
-
-### 方式二：直接运行源码
-
-```
-# 需要 Python 3.8+，无需额外安装第三方库
-python pymenu_manager_v3.4.py
+```text
+python src/launch.py
+python dev/run_tests.py
 ```
 
----
+Mac 源码启动：双击 `dev/启动Mac.command`。
 
-## 📦 自行打包
+Mac 安装包构建：`bash dev/build_macos.command`。默认 universal2，目标为 Intel 和 Apple Silicon；先验证真实 Automator 工作流，再打包和检查签名。
+默认只使用临时签名用于测试，公开分发需要 Developer ID 签名与公证。
 
-需要先安装 PyInstaller：
+Windows 安装包构建：`powershell -File dev/build_windows.ps1`。
+取消 SingleFile，使用目录构建及安装包分发。
 
-```
-pip install pyinstaller
-```
+Mac 云端流程：`.github/workflows/macos.yml`；支持手动执行，并在 `macos-v4.4.0` 验证分支推送时执行。
+构建产物在 Actions 的 Artifacts 中，不会自动创建正式 Release。
 
-创建 `pymenu_manager.manifest` 文件（让 EXE 默认以管理员身份运行）：
+## 目录
 
-```xml
-<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
-    <security>
-      <requestedPrivileges>
-        <requestedExecutionLevel level="requireAdministrator" uiAccess="false"/>
-      </requestedPrivileges>
-    </security>
-  </trustInfo>
-</assembly>
-```
+- `src/`：当前应用源码与资源。
+- `dev/`：测试、依赖锁和构建工具。
+- `docs/`：Mac 使用说明与验证状态。
+- 根目录旧 `pymenu_manager.py` 属于历史 Windows 版本；当前入口为 `src/launch.py`。
 
-执行打包命令：
+详细兼容边界见 [Mac 使用说明](docs/Mac使用说明.txt)。
 
-```
-pyinstaller --windowed --noconfirm --clean --icon="./logo.ico" --manifest="./pymenu_manager.manifest" "pymenu_manager_v3.4.py"
-```
-
-打包完成后将 `dist/pymenu_manager_v3.4/` 整个文件夹压缩为 zip 即可发布。
-
----
-
-## 🔧 兼容性说明
-
-### Python / Tk 版本兼容
-
-v3.4 新增了 `TCL_EMOJI_OK` 运行时检测机制：程序启动时会自动检测当前 Tcl/Tk 版本是否支持 U+FFFF 以上的高位 Emoji 字符（需要 Tk ≥ 8.6.6）。
-
-所有 UI 控件文字均通过 `ui_text()` 函数包裹：
-
-- **Python 3.8+ / Tk 8.6.6+（现代环境）**：`TCL_EMOJI_OK = True`，Emoji 正常显示，体验完整
-- **Python 3.6 / 老版 Tk（旧版环境）**：`TCL_EMOJI_OK = False`，高位 Emoji 自动过滤为纯文字，软件可正常启动，不会出现 `TclError: character U+1fXXX is above the range` 报错
-
-这意味着即使用户使用较旧版本的 Python，软件也能正常打开和使用，不会因 Emoji 字符导致启动崩溃。
-
-### Python 解释器自动定位
-
-打包成 EXE 后，`sys.executable` 会指向 EXE 自身，程序通过以下优先级自动查找系统中真实的 Python 解释器，用于执行右键菜单中的脚本：
-
-1. 未打包时直接使用 `sys.executable`
-2. 从 Windows 注册表查找标准安装路径
-3. 从系统 `PATH` 中查找，自动跳过 Windows 商店版占位符（`WindowsApps` 目录）
-4. 扫描用户目录下的常见安装位置（`AppData\Local\Programs\Python\Python*`）
-
----
-
-## 📁 目录结构
-
-```
-pymenu_manager_v3.4/
-├── pymenu_manager_v3.4.exe   # 主程序
-├── logo.ico                   # 程序图标
-├── pymenu_icons/              # 用户上传的自定义 .ico 图标（自动创建）
-└── pymenu_config.json         # 菜单配置文件（自动创建）
-```
-
-配置文件和图标文件夹会在首次运行时自动生成，与 EXE 同目录存放，方便整体迁移（绿色便携）。
-
----
-
-## ⚠️ 注意事项
-
-- 修改注册表需要管理员权限，程序启动时会自动请求，请在 UAC 弹窗中点击「是」
-- 卸载时只需在软件内移除所有菜单项，再删除程序文件夹即可，不会留下残余注册表项
-- 建议将程序放置在固定目录，移动目录后已注册的菜单项路径不会自动更新
-
----
-
-## 📄 License
-
-MIT License · 免费开源，可自由使用和修改
+概念与出品：JaminFX。开发协作：Claude / Anthropic、Codex / OpenAI。
+应用协议沿用 MIT；第三方图标和 Python 运行库遵循各自许可证，见 `src/assets/`。

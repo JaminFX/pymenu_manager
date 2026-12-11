@@ -1,0 +1,1 @@
+# Runtime: Python 3.14.10 + bundled Tcl/Tk; no third-party Python packages.

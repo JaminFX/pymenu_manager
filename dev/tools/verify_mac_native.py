@@ -1,0 +1,43 @@
+"""macOS-only Automator and script-argument integration using temporary fixtures."""
+from project_paths import ROOT,SECURITY
+from pathlib import Path
+import json
+import plistlib
+import subprocess
+import sys
+import tempfile
+from mac_services import MacServices
+from security_core import validate_entry
+
+
+def main():
+    if sys.platform!='darwin':raise SystemExit('Native verification requires macOS')
+    temp=Path(tempfile.gettempdir()).resolve()
+    with tempfile.TemporaryDirectory(prefix='pymenu-native-',dir=temp) as folder:
+        base=Path(folder);script=base/"script's tool.py"
+        script.write_text("import json,sys\nfrom pathlib import Path\np=Path(__file__).with_name('received.jsonl')\nwith p.open('a',encoding='utf-8') as f:f.write(json.dumps(sys.argv[1:],ensure_ascii=False)+'\\n')\n",encoding='utf-8')
+        a=base/"input's file.txt";b=base/'中文 $(touch not-executed).txt';a.write_text('a');b.write_text('b')
+        entry=validate_entry(dict(path=str(script),label='Temporary PyMenu validation',targets=['文件']))
+        backend=MacServices(base/'Services');backend.install(entry,sys.executable);workflow=backend.path(entry)
+        for filename in ['Info.plist','document.wflow']:
+            subprocess.run(['/usr/bin/plutil','-lint',str(workflow/'Contents'/filename)],check=True)
+        command=plistlib.loads((workflow/'Contents/document.wflow').read_bytes())['actions'][0]['action']['ActionParameters']['COMMAND_STRING']
+        subprocess.run(['/bin/bash','-c',command,'pymenu-validation',str(a),str(b)],check=True,timeout=30)
+        received=base/'received.jsonl'
+        values=[json.loads(line) for line in received.read_text(encoding='utf-8').splitlines()]
+        assert values==[[str(a)],[str(b)]],values
+        received.write_text('',encoding='utf-8')
+        result=subprocess.run(['/usr/bin/automator','-i',str(a),str(workflow)],capture_output=True,text=True,timeout=90)
+        assert result.returncode==0,result.stdout+'\n'+result.stderr
+        assert json.loads(received.read_text(encoding='utf-8').strip())==[str(a)]
+        assert not (base/'not-executed').exists()
+        backend.remove(entry);assert not workflow.exists() and script.exists()
+    SECURITY.mkdir(parents=True,exist_ok=True)
+    report={'platform':sys.platform,'machine':__import__('platform').machine(),'plist_lint':True,
+            'quoted_and_multiple_arguments':True,'automator_workflow_execution':True,
+            'disable_preserves_script':True,'finder_right_click_manual_qa':'pending'}
+    (SECURITY/'mac-native-4.4.0.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+    print(json.dumps(report))
+
+
+if __name__=='__main__':main()
