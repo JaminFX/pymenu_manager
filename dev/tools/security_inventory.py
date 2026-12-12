@@ -42,7 +42,7 @@ def main():
     report={'date':'2026-12-12','runtime_third_party_python_packages':{'windows':0,'macos':1},'root_python_modules':files,
             'text_items_scanned':scanned,'zip_text_members_scanned':archive_members,'high_confidence_secret_candidates':matches,
             'environment_files':environment_files,'git_metadata_available':(ROOT/'.git').exists(),
-            'limits':'Read-only pattern scan, text <=8 MiB and zip budget <=64 MiB. Environments/native binaries excluded; not a proof of absence. No Git history is available.'}
+            'limits':'Read-only pattern scan, text <=8 MiB and zip budget <=64 MiB. Environments/native binaries excluded; not a proof of absence. Git history is checked separately in git-secret-scan-4.4.2.json.'}
     target=ROOT/'dev/security/security-inventory-4.4.2.json';target.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({'root_modules':len(files),'text_items':scanned,'zip_text_members':archive_members,'secret_candidates':len(matches),'environment_files':environment_files},ensure_ascii=True))
 

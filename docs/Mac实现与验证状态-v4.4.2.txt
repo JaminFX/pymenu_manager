@@ -8,3 +8,6 @@ PyMenu Manager v4.4.2 验证状态
 测试包未 Apple 公证，现有 Windows 程序与个人数据不变。
 
 安全重建的云端运行：https://github.com/JaminFX/pymenu_manager/actions/runs/48944511015
+
+最终交付构建：https://github.com/JaminFX/pymenu_manager/actions/runs/48944913262
+两种架构均通过：103 项测试（93 通过、10 跳过）、源码重建、原生事件/透明窗口、工作流及打包启动。

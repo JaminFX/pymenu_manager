@@ -91,3 +91,21 @@ dev/security/security-inventory-4.4.2.json
 dev/security/git-secret-scan-4.4.2.json
 dev/security/dnd-python-source-comparison-4.4.2.json
 dev/security/mac-cloud-4.4.2/ 与本版构建验证记录
+
+构建后补充复查（本外置报告为最终版本）
+审计工具环境额外发现 filelock 4.2.9 命中 30 条已知公告，已按同一大版本内升级为 4.3.0 并核验 wheel 摘要。
+该包用于开发/审计工具依赖，不属于本应用 Mac/Windows 运行依赖，也没有打入 DMG；不能将工具告警计为 30 个应用可利用漏洞。
+例如 CVE-2026-144405 的 Unix 共享锁利用条件不适用于本机 Windows；CVE-2026-144352 涉及共享 SQLite 锁数据库，本应用没有调用此接口。
+升级后重新扫描全部工具环境，无已知漏洞命中；原始命中、修复摘要和复扫结果保留于 dev/security/dependency-audit-tools-before-4.4.2.json、filelock-audit-fix-4.4.2.lock 与 dependency-audit-tools-4.4.2.json。
+新增汇总：S03 | 依赖 | Medium（工具链综合评估） | 本地构建/审计环境 filelock 4.2.9 | 已修复至 4.3.0。
+DMG 内报告为构建时快照，未包含此后针对本机审计工具环境的补充；不影响 DMG 本体或原生组件。
+参考：https://github.com/advisories/GHSA-386w-3w6q-9c53
+参考：https://github.com/tox-dev/filelock/security/advisories/GHSA-v72p-9mx4-gh3c
+工具环境实际包数：37。
+
+交付验证补充
+最终 DMG 构建记录：https://github.com/JaminFX/pymenu_manager/actions/runs/48944913262
+最终包 SHA256：46bc89d349934bc21bf2c24813cfc7e0f726c78c6e487386278666ff5f4fd0d1
+两种架构均从源码重建成功；生成的通用 TkDnD 二进制 SHA256 相同。每个平台 103 项测试：93 通过、10 个 Windows 专用项跳过。
+Windows 源码打包和启动验证也通过（仅验证，不替换既有安装版本）；构建脚本显式排除 tkinterdnd2，防止 Windows 不必要地收录 Mac 拖拽包装依赖。
+原 Windows 和个人数据 183 个文件摘要保持不变。

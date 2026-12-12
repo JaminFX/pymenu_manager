@@ -29,4 +29,5 @@ if __name__=='__main__':
         Path(self.script_name).write_text(script,encoding='utf-8')
         return script
     Splash.generate_script=generate
-    PyInstaller.__main__.run(sys.argv[1:])
+    # Windows uses its existing Win32 file-drop backend, never TkDnD binaries.
+    PyInstaller.__main__.run(['--exclude-module=tkinterdnd2',*sys.argv[1:]])

@@ -47,5 +47,5 @@ Mac 云端流程：`.github/workflows/macos.yml`；支持手动执行，并在 `
 概念与出品：JaminFX。开发协作：Claude / Anthropic、Codex / OpenAI。
 应用协议沿用 MIT；第三方图标和 Python 运行库遵循各自许可证，见 `src/assets/`。
 
-当前 v4.4.2 构建验证：https://github.com/JaminFX/pymenu_manager/actions/runs/48941185380
+当前 v4.4.2 构建验证：https://github.com/JaminFX/pymenu_manager/actions/runs/48944913262
 当前 DMG 使用从固定上游源码重建的双架构 TkDnD；详情与告警处置见 docs/安全审核报告-v4.4.2.txt。
