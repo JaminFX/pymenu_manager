@@ -50,7 +50,7 @@ try:
 except ImportError:
     WINREG_OK = False
 
-VERSION = "v4.4.1"
+VERSION = "v4.4.2"
 MENU_TARGETS=('文件','文件夹') if IS_MAC else ('文件','文件夹','文件夹空白','桌面空白')
 
 # ── 颜色 ─────────────────────────────────────────────────────────────────────

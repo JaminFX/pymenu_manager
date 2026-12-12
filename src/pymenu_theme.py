@@ -255,9 +255,7 @@ class PopupMenu(tk.Toplevel):
         self.overrideredirect(True)
         self.attributes('-topmost', True)
         # Transparent corner color gives a rounded native popup on Windows.
-        self.configure(bg='#010203')
-        try: self.wm_attributes('-transparentcolor', '#010203')
-        except tk.TclError: pass
+        popup_background(self)
         panel = RoundedPanel(self, bg=INPUT)
         panel.pack(fill='both', expand=True)
         self.buttons = []
@@ -299,25 +297,60 @@ class PopupMenu(tk.Toplevel):
         command()
 
 
+def popup_background(window):
+    if IS_MAC:
+        window.wm_attributes('-transparent',True)
+        window.configure(bg='systemTransparent')
+    else:
+        window.configure(bg='#010203')
+        try:window.wm_attributes('-transparentcolor','#010203')
+        except tk.TclError:window.configure(bg=INPUT)
+
+
+def scroll_amount(raw,precise=False):
+    if precise:
+        value=int(raw)&0xffff
+        if value>=0x8000:value-=0x10000
+        return max(-4,min(4,value))
+    if not raw:return 0
+    return (-1 if raw>0 else 1)*(1 if IS_MAC else 3)
+
+
 def install_scrolling(toplevel):
     """Route wheel to nearest scrollable ancestor, without global bind_all leaks."""
     if getattr(toplevel,'_scrolling_installed',False):return
     toplevel._scrolling_installed=True
-    def wheel(event):
+    def wheel(event,precise=False):
         widget = event.widget
-        if event.num not in (4,5) and not event.delta:return
-        delta = -1 if event.num == 4 else 1 if event.num == 5 else (-1 if event.delta > 0 else 1)
+        delta = (-3 if event.num == 4 else 3 if event.num == 5 else scroll_amount(event.delta,precise))
+        if not delta:return
         while widget is not None and widget != toplevel:
-            if isinstance(widget, (tk.Canvas, ttk.Treeview)):
+            if isinstance(widget, (tk.Canvas, ttk.Treeview,tk.Text,tk.Listbox)):
                 try:
                     first, last = widget.yview()
                     if last-first < .999 and ((delta < 0 and first > 0) or (delta > 0 and last < 1)):
-                        widget.yview_scroll(delta*(1 if IS_MAC else 3), 'units')
+                        widget.yview_scroll(delta, 'units')
                         return 'break'
                 except (tk.TclError, ValueError): pass
             widget = widget.master
-    for seq in ('<MouseWheel>', '<Button-4>', '<Button-5>'):
-        toplevel.bind(seq, wheel, add='+')
+    tag='PyMenuScroll'+str(toplevel)
+    for seq,handler in [('<MouseWheel>',wheel),('<Button-4>',wheel),('<Button-5>',wheel),
+                        ('<TouchpadScroll>',lambda event:wheel(event,True))]:
+        try:toplevel.bind_class(tag,seq,handler)
+        except tk.TclError:pass  # Tk 8 does not define TouchpadScroll.
+    def attach(widget):
+        if widget.winfo_toplevel()!=toplevel:return
+        tags=widget.bindtags()
+        if tag not in tags:widget.bindtags((tag,*tags))
+        for child in widget.winfo_children():attach(child)
+    attach(toplevel)
+    toplevel.bind('<Map>',lambda event:attach(event.widget),add='+')
+    def cleanup(event):
+        if event.widget==toplevel:
+            for seq in ('<MouseWheel>','<Button-4>','<Button-5>','<TouchpadScroll>'):
+                try:toplevel.unbind_class(tag,seq)
+                except tk.TclError:pass
+    toplevel.bind('<Destroy>',cleanup,add='+')
 
 
 class Tooltip:
@@ -350,8 +383,7 @@ class Tooltip:
         if not self.widget.winfo_exists():return
         self.popup=tk.Toplevel(self.widget,bg='#010203');self.popup.withdraw()
         self.popup.overrideredirect(True)
-        try:self.popup.wm_attributes('-transparentcolor','#010203')
-        except tk.TclError:pass
+        popup_background(self.popup)
         panel=RoundedPanel(self.popup,bg='#303044');panel.pack(fill='both',expand=True)
         tk.Label(panel,text=self.current,bg='#303044',fg=TEXT,font=(UI_FONT,9),
                  wraplength=450,justify='left').pack(padx=12,pady=9)

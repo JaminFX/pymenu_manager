@@ -38,9 +38,11 @@ def main():
     stage_root=DEV/'build/macos';stage_root.mkdir(parents=True,exist_ok=True)
     stage=Path(tempfile.mkdtemp(prefix='build-',dir=stage_root))
     # ICNS with a native PNG layer; avoids a third-party image runtime dependency.
-    icon=ico_png((SRC/'assets/menu-icons/zap.ico').read_bytes(),128)
+    icon=ico_png((SRC/'logo.ico').read_bytes(),256)
+    dimension=struct.unpack_from('>I',icon,16)[0]
+    icon_type={128:b'ic07',256:b'ic08',512:b'ic09'}[dimension]
     iconfile=stage/'PyMenuManager.icns'
-    iconfile.write_bytes(struct.pack('>4sI',b'icns',len(icon)+16)+struct.pack('>4sI',b'ic07',len(icon)+8)+icon)
+    iconfile.write_bytes(struct.pack('>4sI',b'icns',len(icon)+16)+struct.pack('>4sI',icon_type,len(icon)+8)+icon)
     command=[python,'-m','PyInstaller','--noconfirm','--clean','--windowed','--onedir','--noupx',
              '--name','PyMenu Manager','--osx-bundle-identifier','com.jaminfx.pymenu-manager',
              '--target-architecture',args.arch,'--icon',iconfile,'--add-data',str(SRC/'assets')+':assets',
@@ -77,7 +79,8 @@ def main():
     shutil.copy2(candidate,target)
     (output/'SHA256SUMS.txt').write_text(hashlib.sha256(target.read_bytes()).hexdigest()+'  '+filename+'\n',encoding='utf-8')
     report={'version':version,'architectures':arches,'developer_id_signed':bool(args.codesign_identity),
-            'notarized':bool(args.notary_profile),'native_tests':True,'path':str(target)}
+            'notarized':bool(args.notary_profile),'native_tests':True,'path':str(target),
+            'app_icon_source':'src/logo.ico','app_icon_sha256':hashlib.sha256((SRC/'logo.ico').read_bytes()).hexdigest()}
     (SECURITY/f'mac-build-{version}.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps(report))
 

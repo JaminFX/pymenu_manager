@@ -23,7 +23,8 @@ def png(width, height, pixels):
 
 def rounded_pixels(width, height, fill, border, parent, radius=5, inset=.5):
     """Analytic coverage of a rounded rectangle and its one-pixel inner border."""
-    fill, border, parent = rgb(fill), rgb(border), rgb(parent)
+    transparent = parent == 'systemTransparent'
+    fill, border, parent = rgb(fill), rgb(border), (0,0,0) if transparent else rgb(parent)
     result = bytearray(width*height*4)
     hw, hh = width/2-inset, height/2-inset
     radius = min(radius, hw, hh)
@@ -37,6 +38,9 @@ def rounded_pixels(width, height, fill, border, parent, radius=5, inset=.5):
         distance = math.hypot(max(qx, 0), max(qy, 0)) + min(max(qx, qy), 0) - radius
         outer = max(0, min(1, .5-distance))
         inner = max(0, min(1, -.5-distance))
+        if transparent:
+            if not outer:return bytes((0,0,0,0))
+            return bytes([round((border[i]*(outer-inner)+fill[i]*inner)/outer) for i in range(3)]+[round(255*outer)])
         return bytes([round(parent[i]*(1-outer)+border[i]*(outer-inner)+fill[i]*inner)
                       for i in range(3)] + [255])
     rows={}

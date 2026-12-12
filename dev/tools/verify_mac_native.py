@@ -24,6 +24,18 @@ def main():
         payload=window.tk.call('list','/tmp/中文 tool.py',"/tmp/quote's.py")
         drop.receive_window_data(payload);window.update()
         assert received==[['/tmp/中文 tool.py',"/tmp/quote's.py"]]
+        from pymenu_theme import install_scrolling,Tooltip
+        canvas=tk.Canvas(window,width=220,height=100,scrollregion=(0,0,220,3000))
+        canvas.pack();child=tk.Frame(canvas);label=tk.Label(child,text='Native touchpad test');label.pack()
+        canvas.create_window(0,0,window=child,anchor='nw')
+        window.deiconify();window.update();install_scrolling(window)
+        before=canvas.yview()[0];label.event_generate('<TouchpadScroll>',delta=3);window.update()
+        assert canvas.yview()[0]>before,'TouchpadScroll did not reach the canvas'
+        before=canvas.yview()[0];label.event_generate('<TouchpadScroll>',delta=(4<<16));window.update()
+        assert canvas.yview()[0]==before,'Horizontal touchpad event scrolled vertically'
+        tip=Tooltip(label,'Native transparent tooltip');tip.current='Native transparent tooltip';tip.x=20;tip.y=30;tip.show()
+        assert tip.popup.wm_attributes('-transparent')
+        assert tip.popup.cget('bg')=='systemTransparent';tip.hide()
     finally:window.destroy()
     temp=Path(tempfile.gettempdir()).resolve()
     with tempfile.TemporaryDirectory(prefix='pymenu-native-',dir=temp) as folder:
@@ -49,8 +61,11 @@ def main():
     report={'platform':sys.platform,'machine':__import__('platform').machine(),'plist_lint':True,
             'quoted_and_multiple_arguments':True,'automator_workflow_execution':True,
             'disable_preserves_script':True,'native_drop_library_loaded':True,'window_drop_callback':True,
+            'touchpad_vertical_dispatch':True,'horizontal_gesture_isolation':True,'native_tooltip_transparency':True,
+            'python':sys.version,'openssl':__import__('ssl').OPENSSL_VERSION,
+            'expat':__import__('pyexpat').EXPAT_VERSION,'tcl':tk.TclVersion,'tk':tk.TkVersion,
             'physical_drag_manual_qa':'pending','finder_right_click_manual_qa':'pending'}
-    (SECURITY/'mac-native-4.4.1.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+    (SECURITY/'mac-native-4.4.2.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps(report))
 
 

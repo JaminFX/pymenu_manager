@@ -1,0 +1,8 @@
+PyMenu Manager v4.4.2 · Mac 收尾修复
+
+修复提示框和弹出菜单的透明黑角：Mac 使用原生透明窗口与透明 PNG 圆角。
+增加 Tk 9 TouchpadScroll 事件处理，区分纵向与横向手势；在控件原生绑定前处理，避免重复滚动。
+绑定作用于各自窗口，销毁时清理，兼容 Tk 8 的滚轮入口。
+Mac 应用图标改用与 Windows 相同的 src/logo.ico，不再使用闪电图标打包。
+更新安全审核及验证记录；归档历史 Mac 包、临时构建和旧验证日志。
+保留现有 Windows 安装版和个人数据。Mac 包仍未 Developer ID 签名与公证。
