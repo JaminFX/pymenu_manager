@@ -5,3 +5,8 @@ Windows 本地 100 项测试：99 通过，1 项环境跳过。
 Windows 上模拟 Mac 界面分支通过，不能代替 Mac 原生验收。
 Mac 原生窗口拖拽组件加载、回调、打包完整性及启动由双架构云端流程验证。
 测试版未 Developer ID 签名或 Apple 公证；人工物理拖拽、Finder 菜单和权限提示仍需验收。
+
+已通过 Intel / Apple Silicon 云端验证，各 100 项测试（90 通过、10 项 Windows 测试跳过）。
+原生拖拽组件加载、窗口路径回调、真实 Automator、双架构构建、签名完整性及打包 GUI 启动通过。
+构建记录：https://github.com/JaminFX/pymenu_manager/actions/runs/48941185380
+Intel 窗口拖拽要求 macOS 14.0+；早期 Intel 系统保留浏览及应用/Dock 入口。

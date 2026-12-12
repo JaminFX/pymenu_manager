@@ -17,7 +17,6 @@ def main():
     if sys.platform!='darwin':raise SystemExit('macOS only')
     import tkinterdnd2
     destination=Path(tkinterdnd2.__file__).parent/'tkdnd/osx-x64-tcl9'
-    if destination.exists():raise RuntimeError('Refusing to overwrite an existing Tcl9 extension folder')
     with urllib.request.urlopen(URL,timeout=60) as response:data=response.read(2*1024*1024+1)
     if len(data)>2*1024*1024 or hashlib.sha256(data).hexdigest()!=SHA256:raise ValueError('TkDnD digest mismatch')
     contents={}
@@ -30,8 +29,13 @@ def main():
             if path.name in contents:raise ValueError('Duplicate TkDnD archive member')
             contents[path.name]=archive.extractfile(member).read()
     if set(contents)!=FILES:raise ValueError('Incomplete TkDnD release archive')
-    destination.mkdir()
-    for name,body in contents.items():(destination/name).write_bytes(body)
+    if destination.exists():
+        if destination.is_symlink() or set(p.name for p in destination.iterdir())!=FILES or any(
+                (destination/name).is_symlink() or (destination/name).read_bytes()!=body for name,body in contents.items()):
+            raise RuntimeError('Refusing to overwrite a modified Tcl9 extension folder')
+    else:
+        destination.mkdir()
+        for name,body in contents.items():(destination/name).write_bytes(body)
     print(json.dumps({'intel_tcl9_drop_component':'2.9.5','minimum_macos':'14.0','source':URL,'sha256':SHA256}))
 
 

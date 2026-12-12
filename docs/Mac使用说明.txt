@@ -45,9 +45,9 @@ Mac 本机构建（项目根目录）
 GitHub 构建
 .github/workflows/macos.yml 只通过手动 workflow_dispatch 运行，不自动发布 Release。
 分别在 macos-15（Apple Silicon）与 macos-15-intel 验证 universal2；官方 Python 安装器及第三方 Action 固定摘要。
-已完成的云端验证：https://github.com/JaminFX/pymenu_manager/actions/runs/48892320366
-构建源提交：26913c017fe0315a2034106a9e581a45e1e44bd1。
-本地 Windows 测试 97 项：96 通过、1 跳过。两个 Mac runner 各 97 项：87 通过、10 项 Windows 专用测试跳过。
+已完成的云端验证：https://github.com/JaminFX/pymenu_manager/actions/runs/48941185380
+构建源提交：0c583fb。
+本地 Windows 测试 100 项：99 通过、1 跳过。两个 Mac runner 各 100 项：90 通过、10 项 Windows 专用测试跳过。
 云端测试确认工作流参数与执行、禁用保留脚本、双架构、签名完整性及打包程序启动；不等同于人工 Finder/触控板/多屏验收。
 
 官方参考
@@ -67,3 +67,5 @@ Mac 常见问题（v4.4.1）
   原 Windows 版本使用 notepad.exe；它在 Mac 不存在。修改文本编辑器调用不会自动解决 macOS 隐私授权。
 
 Intel 窗口拖拽组件：官方 TkDnD 2.9.5 Tcl9 构建，要求 macOS 14.0 以上；更早 Intel 系统的窗口拖拽会回退提示，仍可使用浏览和应用/Dock 入口。此限制不影响原有 Finder 快速操作。组件摘要与来源固定在 dev/tools/prepare_mac_drop.py。
+
+Intel + Tcl9 源码运行：安装运行依赖后，使用同一 Python 执行 dev/tools/prepare_mac_drop.py；该步骤从官方源下载固定摘要的缺失组件。DMG 已内置，无需手动执行。
