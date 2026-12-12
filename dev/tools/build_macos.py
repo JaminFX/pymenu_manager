@@ -32,7 +32,7 @@ def main():
     environment=DEV/'environments/mac-build'
     run([sys.executable,'-m','venv',environment]);python=environment/'bin/python3'
     run([python,'-m','pip','install','--index-url','https://pypi.org/simple','--only-binary=:all:','--require-hashes','-r',DEV/'requirements-macos.lock'])
-    run([python,DEV/'tools/prepare_mac_drop.py'])
+    run([python,DEV/'tools/build_mac_drop_source.py'])
     run([python,DEV/'run_tests.py'])
     run([python,DEV/'tools/verify_mac_native.py'])
     stage_root=DEV/'build/macos';stage_root.mkdir(parents=True,exist_ok=True)
