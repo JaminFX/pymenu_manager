@@ -16,8 +16,11 @@ def main():
     import tkinter as tk
     window=tk.Tk();window.withdraw();received=[];errors=[]
     try:
+        from tkinterdnd2 import TkinterDnD
+        print('Native TkDnD runtime:',window.tk.call('info','patchlevel'),window.tk.call('package','require','Tk'),flush=True)
+        TkinterDnD._require(window)  # Retain native loader error details in CI.
         drop=FileDrop(window,received.append,errors.append);drop.enable_window()
-        assert drop.window_enabled and not errors,errors
+        assert drop.window_enabled and not errors,getattr(drop,'window_error',errors)
         payload=window.tk.call('list','/tmp/中文 tool.py',"/tmp/quote's.py")
         drop.receive_window_data(payload);window.update()
         assert received==[['/tmp/中文 tool.py',"/tmp/quote's.py"]]

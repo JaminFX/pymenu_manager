@@ -107,5 +107,6 @@ class FileDrop:
                 for child in widget.winfo_children():register(child)
             register(self.window)
             self.window_enabled=True
-        except (ImportError,RuntimeError,tkinter.TclError):
+        except (ImportError,RuntimeError,tkinter.TclError) as error:
+            self.window_error=str(error)+(': '+str(error.__context__) if error.__context__ else '')
             self.window.after(0,lambda:self.on_error('窗口拖拽组件未加载；可使用浏览按钮或应用 / Dock 图标。'))
