@@ -67,6 +67,8 @@ class FileDrop:
         return super().__new__(cls)
 
     def __init__(self,window,on_drop,on_error):
+        self.window=window;self.on_drop=on_drop;self.on_error=on_error
+        self.window_enabled=False
         # Native Aqua OpenDocument events: drop files on app/Dock icon.
         command='::tk::mac::OpenDocument'
         window.tk.call('namespace','eval','::tk::mac','')
@@ -76,3 +78,34 @@ class FileDrop:
         window.tk.createcommand(command,received)
         if window._tclCommands is None:window._tclCommands=[]
         window._tclCommands.append(command)
+
+    def receive_window_data(self,data):
+        try:
+            paths=list(self.window.tk.splitlist(data))
+            if len(paths)>100:raise ValueError('一次最多拖入 100 个脚本')
+            if paths:self.window.after(0,lambda:self.on_drop(paths))
+            return 'copy'
+        except (ValueError,TypeError) as error:
+            self.on_error(str(error));return 'refuse_drop'
+
+    def enable_window(self):
+        # Pinned TkDnD supplies Cocoa in-window file drops, alongside Dock events.
+        import tkinter
+        try:
+            from types import MethodType
+            from tkinterdnd2 import TkinterDnD,DND_FILES
+            TkinterDnD._require(self.window)
+            # Our existing Tk root keeps its class; attach the pinned wrapper's
+            # root methods (child widgets already receive them on import).
+            for name in ('_subst_format_dnd','_subst_format_str_dnd','_substitute_dnd',
+                         '_dnd_bind','dnd_bind','drop_target_register'):
+                value=getattr(TkinterDnD.DnDWrapper,name)
+                setattr(self.window,name,MethodType(value,self.window) if callable(value) else value)
+            def register(widget):
+                widget.drop_target_register(DND_FILES)
+                widget.dnd_bind('<<Drop>>',lambda event:self.receive_window_data(event.data))
+                for child in widget.winfo_children():register(child)
+            register(self.window)
+            self.window_enabled=True
+        except (ImportError,RuntimeError,tkinter.TclError):
+            self.window.after(0,lambda:self.on_error('窗口拖拽组件未加载；可使用浏览按钮或应用 / Dock 图标。'))

@@ -1,4 +1,4 @@
-PyMenu Manager v4.4.0 · Windows / macOS 通用源码
+PyMenu Manager v4.4.1 · Windows / macOS 通用源码
 
 Mac 端用途
 将可信 Python 脚本加入 Finder 的“快速操作 / 服务”，支持选中文件或文件夹后运行。
@@ -23,7 +23,7 @@ Mac 端用途
 迁入内部后存放于用户数据目录的 pymenu_scripts，每个脚本有独立目录；可附带模板和配置。
 “清除内部脚本”确认后将整个脚本库移到 Mac 废纸篓，并移除对应操作；先备份配置，失败尝试回滚。
 移到废纸篓使用 Finder，首次可能需要系统授权。失败或取消时不会退回到永久删除。
-拖拽加载：把脚本拖到应用图标或 Dock 图标；单个填入表单，多个打开批量编辑。第一版不承诺窗口内原生拖拽。
+拖拽加载：支持拖到软件主窗口、应用图标或 Dock 图标；单个填入表单，多个打开批量编辑。源码启动需先安装 dev/requirements-macos-runtime.lock，DMG 已内置窗口拖拽组件。
 Lucide、表情及包含 PNG 图层的 ICO 可用于列表。旧 DIB ICO 在 Mac 显示默认图标；Finder 菜单图标显示遵循系统限制。
 
 数据位置
@@ -54,3 +54,14 @@ GitHub 构建
 https://support.apple.com/guide/automator/create-workflows-aut7cac58839/mac
 https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/SysServices/Articles/properties.html
 https://pyinstaller.org/en/stable/feature-notes.html
+
+Mac 常见问题（v4.4.1）
+- 本实现通过 Finder 快速操作接收选中项；要处理某个目录，请右键该目录本身并启用“文件夹”，不能在空白处调用。
+- 自定义 ICO/Lucide 在管理器列表中仍可用于区分脚本；Finder 快速操作不使用 Windows 的 Icon 注册表机制。
+- can't open file ... Desktop ... Operation not permitted：Python 尚未读到脚本，不代表 Python 语法不兼容。
+  建议将可信脚本迁入内部库（若不想移动原文件，可先复制一份再迁入）；内部库位于用户 Application Support。
+  这只减少脚本源文件被桌面保护拦截的情况，不会授予目标文件夹权限。
+  如仍被拒绝，检查“系统设置 → 隐私与安全性 → 文件与文件夹”中实际请求访问的应用及相应目录开关。
+  授权主体可能与启动方式有关，不能只凭截图断定是 Python、Automator 或工作流服务；不要关闭系统保护。
+- 兼容脚本位于 docs/兼容脚本，DMG 同时附带“兼容脚本”文件夹；请选中文件夹注册，Mac 用 /usr/bin/open -t 打开清单。
+  原 Windows 版本使用 notepad.exe；它在 Mac 不存在。修改文本编辑器调用不会自动解决 macOS 隐私授权。

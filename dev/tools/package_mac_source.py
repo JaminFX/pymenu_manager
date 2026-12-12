@@ -3,12 +3,13 @@ from project_paths import ROOT, SRC, DEV
 import hashlib
 import json
 import stat
+import re
 from pathlib import Path
 import zipfile
 
 
 def main():
-    version = '4.4.0'
+    version = re.search(r'VERSION = "v([0-9.]+)"',(SRC/'pymenu_manager.py').read_text(encoding='utf-8')).group(1)
     output = ROOT / 'release/macOS'
     output.mkdir(parents=True, exist_ok=True)
     archive = output / f'PyMenuManager-v{version}-Mac-source.zip'
@@ -19,6 +20,7 @@ def main():
     files.extend(p for p in DEV.iterdir() if p.is_file())
     files.extend([ROOT/'docs/Mac使用说明.txt', ROOT/f'docs/Mac实现与验证状态-v{version}.txt',
                   ROOT/f'docs/更新记录/更新说明-v{version}.txt'])
+    files.extend((ROOT/'docs/兼容脚本').glob('*.py'))
     prefix = f'PyMenuManager-v{version}-Mac-source/'
     manifest = []
     with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as bundle:

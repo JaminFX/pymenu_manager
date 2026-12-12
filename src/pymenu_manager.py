@@ -50,7 +50,7 @@ try:
 except ImportError:
     WINREG_OK = False
 
-VERSION = "v4.4.0"
+VERSION = "v4.4.1"
 MENU_TARGETS=('文件','文件夹') if IS_MAC else ('文件','文件夹','文件夹空白','桌面空白')
 
 # ── 颜色 ─────────────────────────────────────────────────────────────────────
@@ -890,7 +890,7 @@ class IconPickerDialog(tk.Toplevel):
 
     def _build(self):
         tk.Frame(self, bg=ACCENT, height=3).pack(fill="x")
-        tk.Label(self, text="选择右键菜单图标",
+        tk.Label(self, text="选择列表图标（Mac）" if IS_MAC else "选择右键菜单图标",
                  bg=BG2, fg=TEXT,
                  font=(UI_FONT, 13, "bold")).pack(anchor="w", padx=20, pady=(14, 6))
 
@@ -941,7 +941,7 @@ class IconPickerDialog(tk.Toplevel):
         elif self.ico_var.get() and not Path(self.ico_var.get()).stem.startswith('lucide-'):nb.select(2)
 
     def _build_lucide(self,parent):
-        tk.Label(parent,text='统一的线性图标，右键菜单也可使用。',bg=BG2,fg=TEXT3,
+        tk.Label(parent,text='Mac 图标仅用于软件列表分类；Finder 菜单不显示自定义 ICO。' if IS_MAC else '统一的线性图标，右键菜单也可使用。',bg=BG2,fg=TEXT3,
                  font=(UI_FONT,9)).pack(anchor='w',padx=14,pady=12)
         grid=tk.Frame(parent,bg=BG2);grid.pack(fill='both',expand=True,padx=12)
         self._lucide_photos=[]
@@ -1778,6 +1778,7 @@ class PyMenuManager(tk.Tk):
             self.update_idletasks()
             self._startup.close()
             if not IS_MAC:self._file_drop=FileDrop(self,self._on_dropped,lambda text:self._toast(text,AMBER))
+            else:self._file_drop.enable_window()
             self.after(2000,self._watch_theme)
         except Exception:
             self._startup.close()
@@ -1974,20 +1975,23 @@ class PyMenuManager(tk.Tk):
         row=tk.Frame(add,bg=BG3);row.pack(fill='x',padx=16,pady=(0,10))
         self.path_var=tk.StringVar();self.label_var=tk.StringVar()
         tk.Label(row,text='脚本路径',bg=BG3,fg=TEXT2,font=(UI_FONT,9)).pack(side='left',padx=(0,10))
-        RoundedEntry(row,textvariable=self.path_var,placeholder='选择脚本，或拖到应用 / Dock 图标…' if IS_MAC else '选择或拖入 .py / .pyw 脚本…',bg=BG4,fg=TEXT,insertbackground=TEXT,font=(UI_FONT,10)).pack(side='left',fill='x',expand=True)
+        RoundedEntry(row,textvariable=self.path_var,placeholder='选择或拖入 .py / .pyw 脚本…',bg=BG4,fg=TEXT,insertbackground=TEXT,font=(UI_FONT,10)).pack(side='left',fill='x',expand=True)
         ActionButton(row,text='浏览',command=self._browse,bg=BG4,fg=TEXT2).pack(side='left',padx=(8,14))
         tk.Label(row,text='菜单名称',bg=BG3,fg=TEXT2,font=(UI_FONT,9)).pack(side='left',padx=(0,8))
         RoundedEntry(row,textvariable=self.label_var,placeholder='自定义名称（可选）',bg=BG4,fg=TEXT,insertbackground=TEXT,width=17,font=(UI_FONT,10)).pack(side='left')
         row=tk.Frame(add,bg=BG3);row.pack(fill='x',padx=16,pady=(0,12))
-        self.icon_pick_btn=ActionButton(row,text='选择图标',command=self._open_icon_picker,bg=BG4,fg=TEXT2)
+        self.icon_pick_btn=ActionButton(row,text='列表图标' if IS_MAC else '选择图标',command=self._open_icon_picker,bg=BG4,fg=TEXT2)
         self.icon_pick_btn.pack(side='left')
         self.icon_prev_lbl=tk.Label(row,text='未选图标',bg=BG3,fg=TEXT3,font=(UI_FONT,9));self.icon_prev_lbl.pack(side='left',padx=(8,10))
+        if IS_MAC:Tooltip(self.icon_pick_btn,'图标仅用于软件列表识别；Finder 快速操作不显示自定义 ICO。')
         tk.Frame(row,bg=BORDER2,width=1,height=22).pack(side='left',padx=(0,10))
         tk.Label(row,text='显示在：',bg=BG3,fg=TEXT2,font=(UI_FONT,9)).pack(side='left',padx=(0,8))
         self.chk_file=tk.BooleanVar(value=True);self.chk_folder=tk.BooleanVar(value=True);self.chk_bg=tk.BooleanVar(value=not IS_MAC);self.chk_desk=tk.BooleanVar(value=False)
         for var,label in ([(self.chk_file,'文件'),(self.chk_folder,'文件夹')] if IS_MAC else [(self.chk_file,'文件'),(self.chk_folder,'文件夹'),(self.chk_bg,'文件夹空白'),(self.chk_desk,'桌面空白')]):
             CheckButton(row,text=label,variable=var,bg=BG3,fg=TEXT2,font=(UI_FONT,9)).pack(side='left',padx=(0,12))
         ActionButton(row,text='注册快速操作' if IS_MAC else '注册到右键菜单',command=self._add_entry,bg=ACCENT2,fg=WHITE,minwidth=126,font=(UI_FONT,10,'bold')).pack(side='right')
+        if IS_MAC:
+            tk.Label(add,text='Finder 仅支持选中文件 / 文件夹；桌面脚本建议迁入内部库。图标仅用于软件列表。',bg=BG3,fg=TEXT3,font=(UI_FONT,8)).pack(anchor='w',padx=16,pady=(0,8))
         toolbar=tk.Frame(main,bg=BG);toolbar.pack(fill='x',padx=16,pady=(0,8))
         tk.Label(toolbar,text='已注册脚本',bg=BG,fg=TEXT,font=(UI_FONT,11,'bold')).pack(side='left')
         self.count_lbl=tk.Label(toolbar,text='',bg=BG,fg=TEXT3,font=(UI_FONT,9));self.count_lbl.pack(side='left',padx=(8,12))
@@ -2629,6 +2633,9 @@ def main():
             if sys.argv[1:]==['--smoke-test-slow']:
                 time.sleep(1.8)  # Isolated test only; normal launches never wait.
             window = PyMenuManager()
+            if IS_MAC and not window._file_drop.window_enabled:
+                window.destroy()
+                raise RuntimeError('Mac 窗口拖拽组件未加载')
             window.after(1200, window.destroy)
             window.mainloop()
         return

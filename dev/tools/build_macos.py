@@ -47,7 +47,7 @@ def main():
     if args.codesign_identity:command+=['--codesign-identity',args.codesign_identity]
     run(command+[SRC/'launch.py'])
     bundle=stage/'app/PyMenu Manager.app';infofile=bundle/'Contents/Info.plist'
-    for name in ['LUCIDE-LICENSE.txt','PYTHON-LICENSE.txt']:
+    for name in ['LUCIDE-LICENSE.txt','PYTHON-LICENSE.txt','TKINTERDND2-LICENSE.txt']:
         shutil.copy2(SRC/'assets'/name,bundle/'Contents/Resources'/name)
     info=plistlib.loads(infofile.read_bytes())
     info.update(CFBundleShortVersionString=version,CFBundleVersion=version,LSMinimumSystemVersion='11.0',
@@ -65,6 +65,7 @@ def main():
     image_root=stage/'image';image_root.mkdir();shutil.copytree(bundle,image_root/bundle.name,symlinks=True)
     (image_root/'Applications').symlink_to('/Applications',target_is_directory=True)
     shutil.copy2(ROOT/'docs/Mac使用说明.txt',image_root/'使用说明.txt')
+    shutil.copytree(ROOT/'docs/兼容脚本',image_root/'兼容脚本')
     filename=f'PyMenuManager-v{version}-{args.arch}.dmg';candidate=stage/filename
     run(['/usr/bin/hdiutil','create','-volname','PyMenu Manager','-srcfolder',image_root,'-format','UDZO',candidate])
     if args.notary_profile:
@@ -76,7 +77,7 @@ def main():
     (output/'SHA256SUMS.txt').write_text(hashlib.sha256(target.read_bytes()).hexdigest()+'  '+filename+'\n',encoding='utf-8')
     report={'version':version,'architectures':arches,'developer_id_signed':bool(args.codesign_identity),
             'notarized':bool(args.notary_profile),'native_tests':True,'path':str(target)}
-    (SECURITY/'mac-build-4.4.0.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+    (SECURITY/f'mac-build-{version}.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps(report))
 
 

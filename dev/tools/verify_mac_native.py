@@ -8,10 +8,20 @@ import sys
 import tempfile
 from mac_services import MacServices
 from security_core import validate_entry
+from platform_bridge import FileDrop
 
 
 def main():
     if sys.platform!='darwin':raise SystemExit('Native verification requires macOS')
+    import tkinter as tk
+    window=tk.Tk();window.withdraw();received=[];errors=[]
+    try:
+        drop=FileDrop(window,received.append,errors.append);drop.enable_window()
+        assert drop.window_enabled and not errors,errors
+        payload=window.tk.call('list','/tmp/中文 tool.py',"/tmp/quote's.py")
+        drop.receive_window_data(payload);window.update()
+        assert received==[['/tmp/中文 tool.py',"/tmp/quote's.py"]]
+    finally:window.destroy()
     temp=Path(tempfile.gettempdir()).resolve()
     with tempfile.TemporaryDirectory(prefix='pymenu-native-',dir=temp) as folder:
         base=Path(folder);script=base/"script's tool.py"
@@ -35,8 +45,9 @@ def main():
     SECURITY.mkdir(parents=True,exist_ok=True)
     report={'platform':sys.platform,'machine':__import__('platform').machine(),'plist_lint':True,
             'quoted_and_multiple_arguments':True,'automator_workflow_execution':True,
-            'disable_preserves_script':True,'finder_right_click_manual_qa':'pending'}
-    (SECURITY/'mac-native-4.4.0.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+            'disable_preserves_script':True,'native_drop_library_loaded':True,'window_drop_callback':True,
+            'physical_drag_manual_qa':'pending','finder_right_click_manual_qa':'pending'}
+    (SECURITY/'mac-native-4.4.1.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps(report))
 
 

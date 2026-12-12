@@ -13,6 +13,23 @@ from pymenu_widgets import ASSETS
 
 
 class PlatformTests(unittest.TestCase):
+    def test_window_drop_preserves_tcl_quoted_paths(self):
+        import tkinter
+        root=Mock();root.tk=tkinter.Tcl();root.after.side_effect=lambda delay,fn:fn()
+        drop=object.__new__(bridge.FileDrop);drop.window=root;drop.on_drop=Mock();drop.on_error=Mock()
+        paths=('/Users/test/中文 tool.py',"/Users/test/a'b.py")
+        data=root.tk.call('list',*paths)
+        self.assertEqual(drop.receive_window_data(data),'copy')
+        drop.on_drop.assert_called_once_with(list(paths));drop.on_error.assert_not_called()
+
+    def test_window_drop_rejects_more_than_100_files(self):
+        import tkinter
+        root=Mock();root.tk=tkinter.Tcl()
+        drop=object.__new__(bridge.FileDrop);drop.window=root;drop.on_drop=Mock();drop.on_error=Mock()
+        data=root.tk.call('list',*('/tmp/a.py' for _ in range(101)))
+        self.assertEqual(drop.receive_window_data(data),'refuse_drop')
+        drop.on_drop.assert_not_called();drop.on_error.assert_called_once()
+
     def test_mac_data_is_outside_application_bundle(self):
         with patch.object(bridge,'IS_MAC',True),patch.object(Path,'home',return_value=Path('/Users/example')):
             self.assertEqual(bridge.data_directory(),Path('/Users/example/Library/Application Support/PyMenu Manager'))

@@ -1,0 +1,10 @@
+PyMenu Manager v4.4.1 · Mac 测试反馈修复
+
+补充软件窗口内的原生文件拖拽；原有应用/Dock 入口继续保留。
+Mac 图标选择注明仅用于管理器列表，Finder 快速操作不承诺自定义 ICO 图标。
+明确 Finder 不支持本实现中的桌面/文件夹空白处入口，改为选中文件夹运行。
+提供 get_file_list.py 与 get_folders_list.py 跨平台副本，Mac 使用系统文本编辑器，Windows 使用记事本。
+不覆盖用户原有 Windows 脚本，不自动修改 macOS 隐私授权。
+桌面脚本的 Operation not permitted 是读取权限问题，需与脚本本身的 Windows 专用调用分别处理。
+新增 TkinterDnD2 0.7.0（仅 Mac 使用），固定官方 PyPI wheel SHA256；许可证随应用提供。
+窗口原生组件加载与回调测试不能替代人工物理拖拽验收。
