@@ -65,3 +65,5 @@ Mac 常见问题（v4.4.1）
   授权主体可能与启动方式有关，不能只凭截图断定是 Python、Automator 或工作流服务；不要关闭系统保护。
 - 兼容脚本位于 docs/兼容脚本，DMG 同时附带“兼容脚本”文件夹；请选中文件夹注册，Mac 用 /usr/bin/open -t 打开清单。
   原 Windows 版本使用 notepad.exe；它在 Mac 不存在。修改文本编辑器调用不会自动解决 macOS 隐私授权。
+
+Intel 窗口拖拽组件：官方 TkDnD 2.9.5 Tcl9 构建，要求 macOS 14.0 以上；更早 Intel 系统的窗口拖拽会回退提示，仍可使用浏览和应用/Dock 入口。此限制不影响原有 Finder 快速操作。组件摘要与来源固定在 dev/tools/prepare_mac_drop.py。

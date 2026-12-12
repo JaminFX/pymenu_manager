@@ -32,6 +32,7 @@ def main():
     environment=DEV/'environments/mac-build'
     run([sys.executable,'-m','venv',environment]);python=environment/'bin/python3'
     run([python,'-m','pip','install','--index-url','https://pypi.org/simple','--only-binary=:all:','--require-hashes','-r',DEV/'requirements-macos.lock'])
+    run([python,DEV/'tools/prepare_mac_drop.py'])
     run([python,DEV/'run_tests.py'])
     run([python,DEV/'tools/verify_mac_native.py'])
     stage_root=DEV/'build/macos';stage_root.mkdir(parents=True,exist_ok=True)
@@ -47,7 +48,7 @@ def main():
     if args.codesign_identity:command+=['--codesign-identity',args.codesign_identity]
     run(command+[SRC/'launch.py'])
     bundle=stage/'app/PyMenu Manager.app';infofile=bundle/'Contents/Info.plist'
-    for name in ['LUCIDE-LICENSE.txt','PYTHON-LICENSE.txt','TKINTERDND2-LICENSE.txt']:
+    for name in ['LUCIDE-LICENSE.txt','PYTHON-LICENSE.txt','TKINTERDND2-LICENSE.txt','TKDND-LICENSE.txt']:
         shutil.copy2(SRC/'assets'/name,bundle/'Contents/Resources'/name)
     info=plistlib.loads(infofile.read_bytes())
     info.update(CFBundleShortVersionString=version,CFBundleVersion=version,LSMinimumSystemVersion='11.0',
