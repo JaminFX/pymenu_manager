@@ -21,6 +21,8 @@ def main():
     files.extend([ROOT/'docs/Mac使用说明.txt', ROOT/f'docs/Mac实现与验证状态-v{version}.txt',
                   ROOT/f'docs/更新记录/更新说明-v{version}.txt'])
     files.extend((ROOT/'docs/兼容脚本').glob('*.py'))
+    report=ROOT/f'docs/安全审核报告-v{version}.txt'
+    if report.exists():files.append(report)
     prefix = f'PyMenuManager-v{version}-Mac-source/'
     manifest = []
     with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as bundle:

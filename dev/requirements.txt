@@ -1,1 +1,2 @@
-# Runtime: Python 3.14.10 + bundled Tcl/Tk; no third-party Python packages.
+# Windows runtime: no third-party Python packages.
+# Mac runtime: Python wrapper in requirements-macos-runtime.lock; shipped native TkDnD must be rebuilt from source via build_macos.py.

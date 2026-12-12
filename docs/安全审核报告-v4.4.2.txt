@@ -1,0 +1,93 @@
+PyMenu Manager v4.4.2 安全审核报告
+审核日期：2026-12-12
+
+一、项目与范围
+Python / Tkinter 桌面应用；JSON 配置；Windows 全局注册表菜单与 macOS 当前用户 Finder 快速操作。
+审核当前 src 的 18 个 Python 模块、dev 构建/安装/检查工具、锁文件、CI、资源元数据、文档与兼容脚本；重点复核 Mac 新增入口和既有高风险文件操作。
+Windows 原有 v4.3.11 安装包和个人数据保留，不把它冒充为本次新构建；其原生运行库历史风险仍见对应旧报告。
+无 Web 服务、数据库、浏览器扩展、WebView 或远程更新器；Web 鉴权、CORS、CSRF 等不适用。
+本次是源代码与已知公告审查、自动扫描和功能回归，不是完整原生库逆向或渗透测试，不能证明绝对无漏洞。
+
+二、依赖实际版本与检查
+直接运行依赖：Windows 无第三方 Python 包；Mac 为 tkinterdnd2 0.7.0（仅使用已核对源码的 Python 包装层）。
+Mac 原生拖拽：按开发者选择改为从 petasis/tkdnd 固定提交源码重建，不沿用 wheel 的预编译 Mac 组件。
+构建直接依赖：PyInstaller 6.22.3；资源生成 Pillow 13.0.0、resvg-py 0.5.0。
+Mac 锁文件：tkinterdnd2 0.7.0、PyInstaller 6.22.3、altgraph 0.17.5、macholib 1.16.4、packaging 26.3、pyinstaller-hooks-contrib 2026.9、setuptools 84.2.1。
+Windows 锁文件：PyInstaller 6.22.3、altgraph 0.17.5、packaging 26.3、pefile 2024.8.26、pyinstaller-hooks-contrib 2026.9、pywin32-ctypes 0.2.3、setuptools 84.2.1。
+资源锁文件：Pillow 13.0.0、resvg-py 0.5.0。以上所有 wheel 均固定 SHA256。
+pip-audit 2.10.1 分别扫描 7 个 Mac 锁定项、7 个 Windows 锁定项、2 个资源锁定项，均未命中已知漏洞。名单有重叠，不应相加为独立包数量。
+Web 检索按包名交叉查询 OSV/GitHub Advisory 与官方公告；没有检索结果不等于没有风险。
+Pillow 官方 GHSA-78g4-xqwv-q3g8（High）和 GHSA-wqgw-9xfh-qf2g（Moderate）均将 13.0.0 列为修复版本；本项目已锁定 13.0.0，且仅用于资源生成，不随应用运行。
+pywin32-ctypes 0.2.3 发布于 2024 年、macholib 1.16.4 发布于 2025 年，更新频率较低，建议持续关注；未据此断言已停止维护。
+未发现明确仿冒命名证据。tkinterdnd2 是维护分支，和旧 pmgagne 包、universal 等不同分支不能混装。
+Mac 原生运行库由云端构建报告实测：Python 3.14.11、Tcl/Tk 9.0.5、OpenSSL 3.5.10、Expat 2.11.0。
+pip-audit 不覆盖 Tcl/Tk/TkDnD、OpenSSL、Expat 的所有本地二进制路径，也不等同于恶意软件检测。
+
+三、问题汇总
+编号 | 类别 | 严重级别 | 位置 | 状态
+S01 | 代码/供应链 | Medium | .github/workflows/release.yml | 已修复：历史 Windows CI 的第三方 Action 原使用可变标签，现固定提交摘要
+S02 | 依赖/供应链 | High（潜在，待确认） | dev/requirements-macos.lock:2 / tkinterdnd2 0.7.0 源包 | 已采取隔离与源码重建；原始启发式告警真伪仍待确认
+R01 | 代码 | High | src/launch.py:12、Windows 安装目录/脚本路径 | 建议关注：按用户既有选择保留全局菜单和管理员运行
+R02 | 代码 | Medium | Mac DMG / dev/tools/build_macos.py | 待开发者决定：无 Developer ID 证书和 Apple 公证
+R03 | 代码 | Low | src/security_core.py:99、src/mac_services.py:68 | 建议关注：链接检查与实际使用之间仍有并发目录替换窗口
+R04 | 依赖 | Medium（历史包） | 原 Windows v4.3.11 运行库 | 建议关注：旧原生库未在本次 Mac 发布中替换，不能把新 Mac 的运行库结论套用于旧 EXE
+R05 | 代码/CI | Low | .github/workflows/release.yml | 建议关注：历史标签发布仍是旧 Windows 入口，本次不推送版本标签、不运行该发布流程
+
+S01 利用条件与修复
+条件：Action 标签被改指向不可信提交，历史发布任务可能执行不同的第三方代码，并拥有 Release/attestation 权限。
+改动：checkout、setup-python、attest-build-provenance、action-gh-release 均固定已核实提交。Mac 工作流原已固定 checkout/upload-artifact；只手动/验证分支触发，contents:read，不自动发布 Release，不使用 pull_request_target。
+残余：固定摘要不能证明对应 Action 自身无漏洞。旧 Windows 发布工作流没有实际重跑，本次仅校核其固定引用和现有行为。
+
+S02 告警事实、取舍与处置
+ReversingLabs 对 tkinterdnd2-0.7.0.tar.gz 给出 Malware.Heuristic 自动模型告警，其页面明确承认良性行为可能触发模型。
+该公开页面没有给出足以将告警定位到本次 Mac 已打包文件的文件级证据。不能断言已确认恶意，也不能断言已确认误报；未编造 CVE。
+用户明确选择“从上游源码重建拖拽组件再定版”。对应构建改为：
+1. 包的 4 个 Python 文件与 Eliav2/tkinterdnd2 提交 80abb02f3f46036c8ffb063b37760c516aabeb1a 逐文件比对，一致（仅归一化换行）；未发现下载执行、网络传输、eval/exec 或额外子进程行为。
+2. TkDnD 源码固定 petasis/tkdnd 提交 6efca37a22b93b2336dc973f2b4a9ba1e3feceaf 和 tar SHA256。
+3. 编译私有头文件来自 Tcl/Tk 9.0.5 的固定上游提交和摘要，链接官方 Python 安装器提供的同版本通用 stub 库。
+4. 原 wheel 原生目录移入隔离构建目录，应用只收录自行编译的 arm64/x86_64 组件；不执行原 wheel 中的 Windows/Linux 拖拽二进制。
+5. 保留来源、摘要、二进制架构和原生回归证据；许可证随应用提供。
+这些措施缩小预编译二进制信任范围，不构成对全部上游 C/Objective-C 源码无恶意的数学证明，也不能将外部原告警标记为已撤销。
+
+四、代码入口与密钥复核
+命令/路径：Mac 工作流使用 shlex.quote 固定解释器和脚本路径，目标使用 "$item" 独立参数；中文、空格、单引号、形似 shell 命令的路径有原生测试。
+Finder 清理：仅接受本软件 owner/key/schema 标记及严格生成目录；拒绝额外文件和链接，不递归删除他人的 workflow，也不删除外部脚本。
+内部库：UUID 归属、父路径链接检查、容量/数量上限、复制校验、提交失败回滚与原文件保留测试继续通过。
+废纸篓：AppleScript 程序固定，用户路径通过 argv 传递，取消/失败时不回退永久删除。
+拖拽：仅加载登记，100 项上限，Tcl 列表解析保留完整路径；加载不执行脚本；无缺失来源的网络 IPC。
+JSON/ODT/ICO：JSON 4 MiB 上限及结构验证；ZIP 成员和总量限制；拒绝 ODT DTD/实体与非 UTF-8 XML；ICO 有界读取及 PNG 目录检查。
+构建下载：TLS 验证未关闭；Python 安装器、wheel、TkDnD 和头文件源码固定摘要；源码解包拒绝链接/越界成员并设大小边界。
+敏感信息：本地文本及 ZIP 备份扫描无高置信密钥命中，未发现 .env；可用 Git 历史扫描约 1.48 MB，无高置信命中或受控 .env。
+.gitignore 已忽略 .env/.env.*、个人 JSON、脚本库、备份、环境、dist/release/archive；没有发现需迁移的硬编码凭据，因此没有伪造 .env.example 变量。
+限制：模式扫描可能漏报，未扫描所有外部用户脚本、原生机器码、不可达或已删除远端 Git 对象。今后若发现已提交密钥，必须到提供方作废重建，仅删除源码不够。
+
+五、功能修复、验证与清理
+提示黑边：使用 Mac 原生透明窗口和 alpha 圆角图像，保留 Windows 透明色路径。
+双指滚动：增加 Tk 9 TouchpadScroll；只取带符号纵向分量，横向输入不触发纵滚；绑定在控件类处理之前，窗口销毁时清理。
+应用图标：Mac ICNS 使用 Windows 同一份 src/logo.ico，容器尺寸与 PNG 像素一致。
+本地 103 项测试：102 通过、1 跳过；Windows 界面交互回归无 Tk 回调错误。
+Mac 云端按两种 CPU 验证：源码编译、原生触控板事件分派、横向隔离、透明属性、拖拽回调、真实 Automator、universal2、签名完整性与打包 GUI 启动。
+物理双指手势、真实屏幕合成观感和权限提示仍需人工最终确认，不把合成事件测试写成了人工验收。
+清理采用归档移动，保留恢复映射与校验。旧 Mac DMG/源码包和历史验证/构建缓存归入 archive，当前分发目录只保留本版 Mac 内容；现有 Windows 程序、配置、图标和内嵌脚本不搬动。
+
+六、需要开发者决定与后续
+正式公开分发：推荐使用自己的 Developer ID 签名并完成 Apple 公证；当前可以作为未公证测试包验收，不能宣称已通过 Apple 认证。
+Windows 全局高权限模式：用户已明确保留，本次不再重复索取许可；只注册和运行可信脚本，用户可写路径与管理员执行的组合风险依旧存在。
+Windows 下一次发行应升级到已验证的新 Python 原生运行库并迁移旧标签工作流；本次旧 Windows 历史包不替换。
+持续跟踪 S02 原告警的文件级依据和上游回应；源码重建降低二进制来源风险，但不能替代今后的安全更新。
+
+参考与证据
+https://www.python.org/downloads/release/python-31411/
+https://docs.python.org/3.14/whatsnew/changelog.html
+https://github.com/python-pillow/Pillow/security/advisories/GHSA-78g4-xqwv-q3g8
+https://github.com/python-pillow/Pillow/security/advisories/GHSA-wqgw-9xfh-qf2g
+https://secure.software/pypi/packages/tkinterdnd2/malware/0.7.0/tkinterdnd2-0.7.0.tar.gz
+https://github.com/Eliav2/tkinterdnd2/tree/80abb02f3f46036c8ffb063b37760c516aabeb1a
+https://github.com/petasis/tkdnd/tree/6efca37a22b93b2336dc973f2b4a9ba1e3feceaf
+https://github.com/tcltk/tcl/tree/a7588d4ee47426fd2720fd76f3da38f91114b75f
+https://github.com/tcltk/tk/tree/f786c008833e5594ecdb6c7c6645315acadc84e3
+dev/security/dependency-audit-*-4.4.2.json
+dev/security/security-inventory-4.4.2.json
+dev/security/git-secret-scan-4.4.2.json
+dev/security/dnd-python-source-comparison-4.4.2.json
+dev/security/mac-cloud-4.4.2/ 与本版构建验证记录

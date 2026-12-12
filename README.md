@@ -2,7 +2,7 @@
 
 Windows 右键菜单与 macOS Finder 快速操作的 Python 脚本管理器。
 
-当前共用源码：v4.4.1。Mac 测试包已通过 Intel / Apple Silicon 云端原生测试、双架构构建与打包启动验证。
+当前共用源码：v4.4.2。Mac 测试包已通过 Intel / Apple Silicon 云端原生测试、双架构构建与打包启动验证。
 当前未做 Apple Developer ID 签名与公证，Finder 菜单交互、触控板和多屏仍需人工验收。
 
 ## 功能
@@ -47,5 +47,5 @@ Mac 云端流程：`.github/workflows/macos.yml`；支持手动执行，并在 `
 概念与出品：JaminFX。开发协作：Claude / Anthropic、Codex / OpenAI。
 应用协议沿用 MIT；第三方图标和 Python 运行库遵循各自许可证，见 `src/assets/`。
 
-当前 v4.4.1 构建验证：https://github.com/JaminFX/pymenu_manager/actions/runs/48941185380
-Intel 窗口拖拽要求 macOS 14+；较早系统可继续使用浏览及应用/Dock 入口。
+当前 v4.4.2 构建验证：https://github.com/JaminFX/pymenu_manager/actions/runs/48941185380
+当前 DMG 使用从固定上游源码重建的双架构 TkDnD；详情与告警处置见 docs/安全审核报告-v4.4.2.txt。

@@ -68,6 +68,8 @@ def main():
     image_root=stage/'image';image_root.mkdir();shutil.copytree(bundle,image_root/bundle.name,symlinks=True)
     (image_root/'Applications').symlink_to('/Applications',target_is_directory=True)
     shutil.copy2(ROOT/'docs/Mac使用说明.txt',image_root/'使用说明.txt')
+    audit=ROOT/f'docs/安全审核报告-v{version}.txt'
+    if audit.exists():shutil.copy2(audit,image_root/'安全审核报告.txt')
     shutil.copytree(ROOT/'docs/兼容脚本',image_root/'兼容脚本')
     filename=f'PyMenuManager-v{version}-{args.arch}.dmg';candidate=stage/filename
     run(['/usr/bin/hdiutil','create','-volname','PyMenu Manager','-srcfolder',image_root,'-format','UDZO',candidate])
