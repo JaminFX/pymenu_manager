@@ -47,6 +47,8 @@ def main():
         assert tip.popup.cget('bg')==color('#303044')
         label.event_generate('<TouchpadScroll>',delta=(-1)&0xffff);settle_scroll()
         assert tip.popup is None,'Scrolling must hide the row tooltip'
+        from verify_icon_picker import verify
+        picker_layout=verify(window)
     finally:window.destroy()
     temp=Path(tempfile.gettempdir()).resolve()
     with tempfile.TemporaryDirectory(prefix='pymenu-native-',dir=temp) as folder:
@@ -74,6 +76,7 @@ def main():
             'disable_preserves_script':True,'native_drop_library_loaded':True,'window_drop_callback':True,
             'touchpad_vertical_dispatch':True,'touchpad_direction':True,
             'horizontal_gesture_isolation':True,'solid_tooltip_surface':True,'scroll_hides_tooltip':True,
+            'icon_picker_layout':picker_layout,
             'python':sys.version,'openssl':__import__('ssl').OPENSSL_VERSION,
             'expat':__import__('pyexpat').EXPAT_VERSION,'tcl':tk.TclVersion,'tk':tk.TkVersion,
             'physical_drag_manual_qa':'pending','finder_right_click_manual_qa':'pending'}

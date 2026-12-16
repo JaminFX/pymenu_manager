@@ -1,68 +1,51 @@
 name: Build and Release
-
 on:
   push:
-    tags:
-      - 'v*'   # 推送 v3.5、v3.6 等 tag 时自动触发
-
+    tags: ['v*']
+permissions:
+  contents: read
 jobs:
   build:
-    runs-on: windows-latest   # Windows 打包，生成 .exe
-
+    runs-on: windows-latest
     permissions:
-      id-token: write      # 用于 Attestation 签名（OIDC token）
-      contents: write      # 用于创建 Release
-      attestations: write  # 用于生成 Attestation
-
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-
-      - name: Setup Python
+      - name: Setup reviewed Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
-          python-version: '3.12'
-
-      - name: Install PyInstaller
-        run: pip install pyinstaller
-
-      - name: Build Executable
-        run: |
-          pyinstaller --windowed --noconfirm --clean `
-            --icon="./logo.ico" `
-            --manifest="./pymenu_manager.manifest" `
-            --name="PyMenu Manager" `
-            "pymenu_manager.py"
-
-      - name: Package as ZIP
-        run: |
-          $version = "${{ github.ref_name }}"
-          $zipName = "PyMenu_Manager_${version}_portable.zip"
-          Compress-Archive -Path "dist\PyMenu Manager\*" -DestinationPath "dist\${zipName}"
-          echo "ZIP_NAME=${zipName}" >> $env:GITHUB_ENV
+          python-version: '3.14.11'
+      - name: Validate tag against source version
         shell: pwsh
-
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RELEASE_TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Invalid release tag' }
+          $version = (python -c 'import sys; sys.path.insert(0,"dev/tools"); from project_paths import VERSION; print(VERSION)').Trim()
+          if ($env:RELEASE_TAG -ne "v$version") { throw 'Tag and source version differ' }
+      - name: Build current source with locked dependencies and tests
+        shell: pwsh
+        run: ./dev/build_windows.ps1 -Python (Get-Command python).Source -ValidateOnly
+      - name: Package reviewed runtime only
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (python -c 'import sys; sys.path.insert(0,"dev/tools"); from project_paths import VERSION; print(VERSION)').Trim()
+          $appName = "PyMenuManager-v$version"
+          New-Item -ItemType Directory -Force release/Windows | Out-Null
+          $zipPath = "release/Windows/$appName-portable.zip"
+          Compress-Archive -Path "dev/build/packages/$appName/*" -DestinationPath $zipPath
+          "ZIP_PATH=$zipPath" >> $env:GITHUB_ENV
       - name: Attest Build Provenance
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
         with:
-          subject-path: 'dist\*.zip'   # 指向最终发布产物
-
+          subject-path: 'release/Windows/*.zip'
       - name: Create Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:
-          files: dist\*.zip
+          files: ${{ env.ZIP_PATH }}
           generate_release_notes: true
-          body: |
-            ## PyMenu Manager ${{ github.ref_name }}
-
-            将 Python 脚本一键集成到 Windows 右键菜单的可视化管理工具。
-
-            ### 安装方法
-            1. 下载 `PyMenu_Manager_${{ github.ref_name }}_portable.zip`
-            2. 解压到任意固定目录
-            3. 双击 `PyMenu Manager.exe` 运行（会自动请求管理员权限）
-
-            ### 系统要求
-            - Windows 10 / 11
-            - 无需安装 Python（已打包内置）
-            - 需要管理员权限（注册表操作）

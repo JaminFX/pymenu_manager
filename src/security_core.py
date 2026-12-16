@@ -9,11 +9,24 @@ import tempfile
 import zipfile
 import shutil
 import datetime
+import stat
 
 TARGETS = ("文件", "文件夹", "文件夹空白", "桌面空白")
 MAX_JSON = 4 * 1024 * 1024
 MAX_MEMBER = 16 * 1024 * 1024
 MAX_ARCHIVE = 64 * 1024 * 1024
+
+
+def read_script_source(path):
+    """Read script text without executing it or allocating unbounded input."""
+    flags=os.O_RDONLY|getattr(os,'O_BINARY',0)|getattr(os,'O_NONBLOCK',0)
+    with os.fdopen(os.open(path,flags),'rb') as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError('脚本必须是普通文件')
+        data=stream.read(MAX_MEMBER+1)
+    if len(data)>MAX_MEMBER:raise ValueError('脚本源码超过 16 MiB，已停止读取')
+    try:return data.decode('utf-8'),'utf-8'
+    except UnicodeDecodeError:return data.decode('gbk'),'gbk'
 
 
 def text(value, name, limit=32768):

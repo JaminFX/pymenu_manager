@@ -163,6 +163,20 @@ class SecurityTests(unittest.TestCase):
         self.assertTrue(app.replace_pt_year(self.script, '2026', '2027', False)[0])
         self.assertIn('_PT2027', self.script.read_text())
 
+    def test_oversized_script_cannot_be_read_or_rewritten(self):
+        original=self.script.read_bytes()
+        with patch.object(sec,'MAX_MEMBER',4):
+            self.assertEqual(app.extract_pt_year(self.script),'')
+            self.assertFalse(app.replace_pt_year(self.script,'2026','2027')[0])
+        self.assertEqual(self.script.read_bytes(),original)
+        self.assertEqual(list(self.root.glob('*.bak_*')),[])
+
+    def test_gbk_script_year_preserves_encoding(self):
+        source='名称="中文_PT2026"'.encode('gbk');self.script.write_bytes(source)
+        self.assertEqual(app.extract_pt_year(self.script),'2026')
+        self.assertTrue(app.replace_pt_year(self.script,'2026','2027',False)[0])
+        self.assertEqual(self.script.read_bytes(),source.replace(b'2026',b'2027'))
+
     @unittest.skipUnless(sys.platform=='win32','Windows-specific API')
     def test_system_executable_ignores_working_directory(self):
         path = Path(sec.system_exe('explorer.exe'))

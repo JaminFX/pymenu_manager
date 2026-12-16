@@ -6,8 +6,7 @@ import os
 import shutil
 import subprocess
 
-from project_paths import ROOT,SRC,DEV,ENV,BUILD,SECURITY
-VERSION='4.4.0'
+from project_paths import ROOT,SRC,DEV,ENV,BUILD,SECURITY,VERSION
 
 
 def main():

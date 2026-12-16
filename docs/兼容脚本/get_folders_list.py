@@ -35,7 +35,12 @@ def get_clean_folder_list():
     if sys.platform == 'darwin':
         subprocess.Popen(['/usr/bin/open', '-t', temp_file_path])
     elif sys.platform == 'win32':
-        subprocess.Popen(['notepad.exe', temp_file_path])
+        import ctypes
+        from pathlib import Path
+        buffer=ctypes.create_unicode_buffer(32768)
+        length=ctypes.windll.kernel32.GetSystemDirectoryW(buffer,len(buffer))
+        if not length or length>=len(buffer):raise OSError('无法定位系统文本编辑器')
+        subprocess.Popen([str(Path(buffer.value)/'notepad.exe'), temp_file_path])
     else:
         subprocess.Popen(['xdg-open', temp_file_path])
 

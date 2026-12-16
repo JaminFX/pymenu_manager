@@ -10,8 +10,7 @@ import winreg
 import argparse
 import shutil
 
-from project_paths import ROOT,SRC,DEV,ENV,BUILD,SECURITY
-VERSION='4.4.0'
+from project_paths import ROOT,SRC,DEV,ENV,BUILD,SECURITY,VERSION
 KEY=r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{C8C0721D-FCFD-4B51-965A-77CDE71354A8}_is1'
 
 
@@ -106,7 +105,7 @@ def main():
     assert installed_path(public_key)==original_install,'User installation registration changed'
     result['existing_installation_registration_preserved']=True
     result['installer_sha256']=hashlib.sha256(public_installer.read_bytes()).hexdigest()
-    (ROOT/'dev/security/installer-validation-4.4.0.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    (SECURITY/f'installer-validation-{VERSION}.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({k:v for k,v in result.items() if k!='test_directory'},ensure_ascii=False))
 
 

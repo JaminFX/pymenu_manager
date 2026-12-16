@@ -1,4 +1,4 @@
-PyMenu Manager v4.4.3 测试版 · Windows / macOS 通用源码
+PyMenu Manager v4.4.4 测试版 · Windows / macOS 通用源码
 
 Mac 端用途
 将可信 Python 脚本加入 Finder 的“快速操作 / 服务”，支持选中文件或文件夹后运行。

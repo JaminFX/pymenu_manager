@@ -1,5 +1,5 @@
 """Rebuild both Mac TkDnD slices from pinned upstream source, never wheel binaries."""
-from project_paths import ROOT,DEV,SECURITY
+from project_paths import ROOT,DEV,SECURITY,VERSION
 from pathlib import Path
 import hashlib
 import io
@@ -90,7 +90,7 @@ def main():
             'wheel_native_binaries_included':False,'license':'src/assets/TKDND-LICENSE.txt'}
     report['header_sources']=[{'project':p,'commit':r,'sha256':h} for p,r,h in sdk_sources]
     SECURITY.mkdir(parents=True,exist_ok=True)
-    (SECURITY/'mac-drop-source-build-4.4.2.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+    (SECURITY/f'mac-drop-source-build-{VERSION}.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps(report),flush=True)
 
 

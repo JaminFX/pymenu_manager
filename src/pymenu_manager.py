@@ -26,7 +26,7 @@ from pathlib import Path
 import tempfile
 from xml.sax.saxutils import escape
 from security_core import (validate_entry, validate_config, registry_key, make_key,
-                           read_json, config_bytes, atomic_write, plain_path, backup_file, system_exe, checked_zip, read_member, script_path)
+                           read_json, config_bytes, atomic_write, plain_path, backup_file, system_exe, checked_zip, read_member, script_path,read_script_source)
 from script_library import ScriptLibrary, MigrationError
 from script_actions import collect_scripts,register_batch,library_has_contents,recycle_library
 from platform_bridge import (IS_MAC,IS_WINDOWS,FileDrop,recycle_folder,data_directory,
@@ -50,7 +50,7 @@ try:
 except ImportError:
     WINREG_OK = False
 
-VERSION = "v4.4.3"
+VERSION = "v4.4.4"
 MENU_TARGETS=('文件','文件夹') if IS_MAC else ('文件','文件夹','文件夹空白','桌面空白')
 MAC_ICON_NOTE='图标仅用于软件列表。Mac 通过 Automator 快速操作注册菜单，无法像 Windows 右键菜单一样指定每项的自定义 ICO 图标。'
 
@@ -559,12 +559,9 @@ def replace_odt_names(odt_path, name_map, backup=True):
 def extract_pt_year(py_path):
     """从脚本源码里找 _PT年份（4位数字），返回年份字符串，找不到返回 ''。"""
     try:
-        text = Path(py_path).read_text(encoding="utf-8")
+        text,_ = read_script_source(py_path)
     except Exception:
-        try:
-            text = Path(py_path).read_text(encoding="gbk")
-        except Exception:
-            return ""
+        return ""
     m = re.search(r"_PT(\d{4})", text)
     return m.group(1) if m else ""
 
@@ -576,11 +573,7 @@ def replace_pt_year(py_path, old_year, new_year, backup=True):
         return False, "年份必须为四位数字", 0
     try:
         py_path=plain_path(py_path)
-        enc = "utf-8"
-        try:
-            text = Path(py_path).read_text(encoding="utf-8")
-        except Exception:
-            text = Path(py_path).read_text(encoding="gbk"); enc = "gbk"
+        text,enc = read_script_source(py_path)
         old_tag, new_tag = f"_PT{old_year}", f"_PT{new_year}"
         cnt = text.count(old_tag)
         if cnt == 0:
@@ -872,22 +865,35 @@ def show_about(parent):
 class IconPickerDialog(tk.Toplevel):
     def __init__(self, parent, cur_emoji="", cur_ico=""):
         super().__init__(parent)
+        self.withdraw()
         self.title("选择图标")
         self.configure(bg=BG2)
-        self.resizable(False, False)
-        self.grab_set()
+        self.resizable(True, True)
         self.result    = None
         self.sel_emoji = tk.StringVar(value=cur_emoji)
         self.ico_var   = tk.StringVar(value=cur_ico)
-        w, h = 600, 500
-        self.update_idletasks()
-        px = parent.winfo_x() + (parent.winfo_width()  - w) // 2
-        py = parent.winfo_y() + (parent.winfo_height() - h) // 2
-        self.geometry(f"{w}x{h}+{px}+{py}")
+        self._wrapping_labels=[]
         self._build()
+        self.bind('<Configure>',self._resize_content,add='+')
         install_scrolling(self)
         install_tooltips(self)
         self._upd_prev()
+        self.update_idletasks()
+        max_w=max(1,self.winfo_screenwidth()-48)
+        max_h=max(1,self.winfo_screenheight()-100)
+        w=min(max(700,self.winfo_reqwidth()),max_w)
+        h=min(max(620,self.winfo_reqheight()),max_h)
+        self.minsize(min(560,max_w),min(420,max_h))
+        self.geometry(f'{w}x{h}')
+        from window_position import place_popup
+        place_popup(self,parent.winfo_rootx()+(parent.winfo_width()-w)//2,
+                    parent.winfo_rooty()+(parent.winfo_height()-h)//2)
+        self.grab_set()
+
+    def _resize_content(self,event):
+        if event.widget!=self:return
+        for label in self._wrapping_labels:
+            label.configure(wraplength=max(100,event.width-80))
 
     def _build(self):
         tk.Frame(self, bg=ACCENT, height=3).pack(fill="x")
@@ -895,8 +901,10 @@ class IconPickerDialog(tk.Toplevel):
                  bg=BG2, fg=TEXT,
                  font=(UI_FONT, 13, "bold")).pack(anchor="w", padx=20, pady=(14, 6))
         if IS_MAC:
-            tk.Label(self,text=MAC_ICON_NOTE,bg=BG2,fg=TEXT2,font=(UI_FONT,9),
-                     wraplength=600,justify='left').pack(anchor='w',padx=20,pady=(0,10))
+            note=tk.Label(self,text=MAC_ICON_NOTE,bg=BG2,fg=TEXT2,font=(UI_FONT,9),
+                          wraplength=540,justify='left',anchor='w')
+            note.pack(fill='x',padx=20,pady=(0,10))
+            self._wrapping_labels.append(note)
 
         # 预览区
         pf = RoundedPanel(self, bg=BG3)
@@ -906,11 +914,11 @@ class IconPickerDialog(tk.Toplevel):
         self.prev_lbl = tk.Label(pf, text=self._prev_txt(),
                                  bg=BG3, fg=TEXT,
                                  font=(UI_FONT, 11))
-        self.prev_lbl.pack(side="left", pady=8)
         ActionButton(pf, text="✕ 清除", command=self._clear,
                   bg=BG4, fg=TEXT3, relief="flat",
                   font=(UI_FONT, 8),
                   padx=8, pady=2, cursor="hand2").pack(side="right", padx=12)
+        self.prev_lbl.pack(side='left',fill='x',expand=True,pady=8)
 
         # 底部按钮先 pack（防止被 Notebook expand 挤出去）
         bb = tk.Frame(self, bg=BG2)
@@ -945,9 +953,20 @@ class IconPickerDialog(tk.Toplevel):
         elif self.ico_var.get() and not Path(self.ico_var.get()).stem.startswith('lucide-'):nb.select(2)
 
     def _build_lucide(self,parent):
-        tk.Label(parent,text='Mac 图标仅用于软件列表分类；Finder 菜单不显示自定义 ICO。' if IS_MAC else '统一的线性图标，右键菜单也可使用。',bg=BG2,fg=TEXT3,
-                 font=(UI_FONT,9)).pack(anchor='w',padx=14,pady=12)
-        grid=tk.Frame(parent,bg=BG2);grid.pack(fill='both',expand=True,padx=12)
+        note=tk.Label(parent,text='Mac 图标仅用于软件列表分类；Finder 菜单不显示自定义 ICO。' if IS_MAC else '统一的线性图标，右键菜单也可使用。',bg=BG2,fg=TEXT3,
+                      font=(UI_FONT,9),wraplength=520,justify='left',anchor='w')
+        note.pack(fill='x',padx=14,pady=12)
+        self._wrapping_labels.append(note)
+        wrap=tk.Frame(parent,bg=BG2);wrap.pack(fill='both',expand=True,padx=12)
+        canvas=tk.Canvas(wrap,bg=BG2,highlightthickness=0,bd=0,yscrollincrement=18)
+        scrollbar=Scrollbar(wrap,command=canvas.yview)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side='right',fill='y',padx=(4,0));canvas.pack(side='left',fill='both',expand=True)
+        grid=tk.Frame(canvas,bg=BG2)
+        slot=canvas.create_window(0,0,window=grid,anchor='nw')
+        canvas.bind('<Configure>',lambda event:canvas.itemconfigure(slot,width=event.width))
+        grid.bind('<Configure>',lambda event:canvas.configure(scrollregion=canvas.bbox('all')))
+        self.lucide_canvas=canvas
         self._lucide_photos=[]
         self._lucide_buttons={}
         choices=[('file-code-2','代码脚本'),('file-text','文档'),('folder','文件夹'),('package','脚本库'),
