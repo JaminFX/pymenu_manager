@@ -185,12 +185,17 @@ class Scrollbar(tk.Canvas):
         return start, length, travel
 
     def _paint(self, event=None):
-        self.delete('all')
-        if self.last-self.first >= .999: return
+        # Retain the canvas item during high-frequency trackpad scrolling.
+        if self.last-self.first >= .999:
+            if hasattr(self,'_thumb'):self.itemconfigure(self._thumb,state='hidden')
+            return
         top, length, _ = self._geometry()
         x = self.winfo_width()/2
         stroke = '#9b83d7' if self.hover else '#655b82'
-        self.create_line(x, top+4, x, top+length-4, fill=color(stroke), width=6, capstyle='round')
+        if not hasattr(self,'_thumb'):
+            self._thumb=self.create_line(x,top+4,x,top+length-4,width=6,capstyle='round')
+        self.coords(self._thumb,x,top+4,x,top+length-4)
+        self.itemconfigure(self._thumb,fill=color(stroke),state='normal')
 
     def _press(self, event):
         top, length, travel = self._geometry()
@@ -311,28 +316,70 @@ def scroll_amount(raw,precise=False):
     if precise:
         value=int(raw)&0xffff
         if value>=0x8000:value-=0x10000
-        return max(-4,min(4,value))
+        # Tk packs signed device deltas; yview uses the opposite sign.
+        # Keep the existing Windows routing; this fixes the Mac Tk 9 path.
+        return max(-4,min(4,-value if IS_MAC else value))
     if not raw:return 0
     return (-1 if raw>0 else 1)*(1 if IS_MAC else 3)
+
+
+class _ScrollBatch:
+    """Combine Mac gesture bursts into one view update per display frame."""
+    def __init__(self,toplevel):
+        self.toplevel=toplevel
+        self.pending={}
+        self.job=None
+
+    def add(self,widget,delta):
+        self.pending[widget]=self.pending.get(widget,0)+delta
+        if self.job is None:self.job=self.toplevel.after(16,self.flush)
+
+    def flush(self):
+        self.job=None
+        pending,self.pending=self.pending,{}
+        for widget,delta in pending.items():
+            try:
+                if delta and widget.winfo_exists():widget.yview_scroll(delta,'units')
+            except tk.TclError:pass
+
+    def cancel(self):
+        if self.job is not None:self.toplevel.after_cancel(self.job)
+        self.job=None
+        self.pending.clear()
 
 
 def install_scrolling(toplevel):
     """Route wheel to nearest scrollable ancestor, without global bind_all leaks."""
     if getattr(toplevel,'_scrolling_installed',False):return
     toplevel._scrolling_installed=True
+    batch=_ScrollBatch(toplevel) if IS_MAC else None
     def wheel(event,precise=False):
         widget = event.widget
+        scrollable=False
         delta = (-3 if event.num == 4 else 3 if event.num == 5 else scroll_amount(event.delta,precise))
         if not delta:return
+        # A stationary pointer must not leave a delayed row tooltip on screen
+        # while the rows underneath it move.
+        target=widget
+        while target is not None:
+            tooltip=getattr(target,'_tooltip',None)
+            if tooltip:tooltip.hide()
+            if target==toplevel:break
+            target=target.master
         while widget is not None and widget != toplevel:
             if isinstance(widget, (tk.Canvas, ttk.Treeview,tk.Text,tk.Listbox)):
                 try:
                     first, last = widget.yview()
                     if last-first < .999 and ((delta < 0 and first > 0) or (delta > 0 and last < 1)):
-                        widget.yview_scroll(delta, 'units')
+                        if batch:batch.add(widget,delta)
+                        else:widget.yview_scroll(delta, 'units')
                         return 'break'
+                    # Stop the native class binding from processing the same
+                    # event again at a boundary; still try an outer scroller.
+                    scrollable=True
                 except (tk.TclError, ValueError): pass
             widget = widget.master
+        if scrollable:return 'break'
     tag='PyMenuScroll'+str(toplevel)
     for seq,handler in [('<MouseWheel>',wheel),('<Button-4>',wheel),('<Button-5>',wheel),
                         ('<TouchpadScroll>',lambda event:wheel(event,True))]:
@@ -347,6 +394,7 @@ def install_scrolling(toplevel):
     toplevel.bind('<Map>',lambda event:attach(event.widget),add='+')
     def cleanup(event):
         if event.widget==toplevel:
+            if batch:batch.cancel()
             for seq in ('<MouseWheel>','<Button-4>','<Button-5>','<TouchpadScroll>'):
                 try:toplevel.unbind_class(tag,seq)
                 except tk.TclError:pass
@@ -381,10 +429,17 @@ class Tooltip:
     def show(self):
         self.timer=None
         if not self.widget.winfo_exists():return
-        self.popup=tk.Toplevel(self.widget,bg='#010203');self.popup.withdraw()
+        self.popup=tk.Toplevel(self.widget,bg='#303044' if IS_MAC else '#010203');self.popup.withdraw()
         self.popup.overrideredirect(True)
-        popup_background(self.popup)
-        panel=RoundedPanel(self.popup,bg='#303044');panel.pack(fill='both',expand=True)
+        if IS_MAC:
+            # Aqua can composite transparent child canvases against black.
+            # A solid tooltip surface avoids black corners and edge halos.
+            panel=tk.Frame(self.popup,bg='#303044',bd=0,
+                           highlightthickness=1,highlightbackground=BORDER)
+        else:
+            popup_background(self.popup)
+            panel=RoundedPanel(self.popup,bg='#303044')
+        panel.pack(fill='both',expand=True)
         tk.Label(panel,text=self.current,bg='#303044',fg=TEXT,font=(UI_FONT,9),
                  wraplength=450,justify='left').pack(padx=12,pady=9)
         self.popup.update_idletasks()

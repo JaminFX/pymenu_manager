@@ -50,8 +50,9 @@ try:
 except ImportError:
     WINREG_OK = False
 
-VERSION = "v4.4.2"
+VERSION = "v4.4.3"
 MENU_TARGETS=('文件','文件夹') if IS_MAC else ('文件','文件夹','文件夹空白','桌面空白')
+MAC_ICON_NOTE='图标仅用于软件列表。Mac 通过 Automator 快速操作注册菜单，无法像 Windows 右键菜单一样指定每项的自定义 ICO 图标。'
 
 # ── 颜色 ─────────────────────────────────────────────────────────────────────
 BG      = "#0f0f17"
@@ -893,6 +894,9 @@ class IconPickerDialog(tk.Toplevel):
         tk.Label(self, text="选择列表图标（Mac）" if IS_MAC else "选择右键菜单图标",
                  bg=BG2, fg=TEXT,
                  font=(UI_FONT, 13, "bold")).pack(anchor="w", padx=20, pady=(14, 6))
+        if IS_MAC:
+            tk.Label(self,text=MAC_ICON_NOTE,bg=BG2,fg=TEXT2,font=(UI_FONT,9),
+                     wraplength=600,justify='left').pack(anchor='w',padx=20,pady=(0,10))
 
         # 预览区
         pf = RoundedPanel(self, bg=BG3)
@@ -1983,7 +1987,7 @@ class PyMenuManager(tk.Tk):
         self.icon_pick_btn=ActionButton(row,text='列表图标' if IS_MAC else '选择图标',command=self._open_icon_picker,bg=BG4,fg=TEXT2)
         self.icon_pick_btn.pack(side='left')
         self.icon_prev_lbl=tk.Label(row,text='未选图标',bg=BG3,fg=TEXT3,font=(UI_FONT,9));self.icon_prev_lbl.pack(side='left',padx=(8,10))
-        if IS_MAC:Tooltip(self.icon_pick_btn,'图标仅用于软件列表识别；Finder 快速操作不显示自定义 ICO。')
+        if IS_MAC:Tooltip(self.icon_pick_btn,MAC_ICON_NOTE)
         tk.Frame(row,bg=BORDER2,width=1,height=22).pack(side='left',padx=(0,10))
         tk.Label(row,text='显示在：',bg=BG3,fg=TEXT2,font=(UI_FONT,9)).pack(side='left',padx=(0,8))
         self.chk_file=tk.BooleanVar(value=True);self.chk_folder=tk.BooleanVar(value=True);self.chk_bg=tk.BooleanVar(value=not IS_MAC);self.chk_desk=tk.BooleanVar(value=False)
@@ -2176,7 +2180,7 @@ class PyMenuManager(tk.Tk):
             self.icon_prev_lbl.config(text=ui_text("🖼") + f" {Path(r['value']).name}", fg=AMBER)
         else:
             self.cur_emoji.set(""); self.cur_ico = ""
-            self.icon_pick_btn.config(text="选择图标")
+            self.icon_pick_btn.config(text="列表图标" if IS_MAC else "选择图标")
             self.icon_prev_lbl.config(text="未选图标", fg=TEXT3)
         return r
 

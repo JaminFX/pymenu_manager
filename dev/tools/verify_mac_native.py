@@ -2,6 +2,7 @@
 from project_paths import ROOT,SECURITY
 from pathlib import Path
 import json
+import re
 import plistlib
 import subprocess
 import sys
@@ -29,13 +30,23 @@ def main():
         canvas.pack();child=tk.Frame(canvas);label=tk.Label(child,text='Native touchpad test');label.pack()
         canvas.create_window(0,0,window=child,anchor='nw')
         window.deiconify();window.update();install_scrolling(window)
-        before=canvas.yview()[0];label.event_generate('<TouchpadScroll>',delta=3);window.update()
+        def settle_scroll():
+            done=tk.BooleanVar(window,value=False)
+            window.after(40,lambda:done.set(True))
+            window.wait_variable(done)
+            window.update_idletasks()
+        before=canvas.yview()[0];label.event_generate('<TouchpadScroll>',delta=(-3)&0xffff);settle_scroll()
         assert canvas.yview()[0]>before,'TouchpadScroll did not reach the canvas'
-        before=canvas.yview()[0];label.event_generate('<TouchpadScroll>',delta=(4<<16));window.update()
+        before=canvas.yview()[0];canvas.event_generate('<TouchpadScroll>',delta=3);settle_scroll()
+        assert canvas.yview()[0]<before,'Positive device delta must scroll upward'
+        before=canvas.yview()[0];canvas.event_generate('<TouchpadScroll>',delta=(4<<16));settle_scroll()
         assert canvas.yview()[0]==before,'Horizontal touchpad event scrolled vertically'
-        tip=Tooltip(label,'Native transparent tooltip');tip.current='Native transparent tooltip';tip.x=20;tip.y=30;tip.show()
-        assert tip.popup.wm_attributes('-transparent')
-        assert tip.popup.cget('bg')=='systemTransparent';tip.hide()
+        tip=Tooltip(label,'Native solid tooltip');tip.current='Native solid tooltip';tip.x=20;tip.y=30;tip.show()
+        assert not tip.popup.wm_attributes('-transparent')
+        from appearance import color
+        assert tip.popup.cget('bg')==color('#303044')
+        label.event_generate('<TouchpadScroll>',delta=(-1)&0xffff);settle_scroll()
+        assert tip.popup is None,'Scrolling must hide the row tooltip'
     finally:window.destroy()
     temp=Path(tempfile.gettempdir()).resolve()
     with tempfile.TemporaryDirectory(prefix='pymenu-native-',dir=temp) as folder:
@@ -61,11 +72,14 @@ def main():
     report={'platform':sys.platform,'machine':__import__('platform').machine(),'plist_lint':True,
             'quoted_and_multiple_arguments':True,'automator_workflow_execution':True,
             'disable_preserves_script':True,'native_drop_library_loaded':True,'window_drop_callback':True,
-            'touchpad_vertical_dispatch':True,'horizontal_gesture_isolation':True,'native_tooltip_transparency':True,
+            'touchpad_vertical_dispatch':True,'touchpad_direction':True,
+            'horizontal_gesture_isolation':True,'solid_tooltip_surface':True,'scroll_hides_tooltip':True,
             'python':sys.version,'openssl':__import__('ssl').OPENSSL_VERSION,
             'expat':__import__('pyexpat').EXPAT_VERSION,'tcl':tk.TclVersion,'tk':tk.TkVersion,
             'physical_drag_manual_qa':'pending','finder_right_click_manual_qa':'pending'}
-    (SECURITY/'mac-native-4.4.2.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+    version=re.search(r'VERSION = "v([0-9.]+)"',(ROOT/'src/pymenu_manager.py').read_text(encoding='utf-8')).group(1)
+    report['version']=version
+    (SECURITY/f'mac-native-{version}.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps(report))
 
 

@@ -1,4 +1,4 @@
-PyMenu Manager v4.4.2 · Windows / macOS 通用源码
+PyMenu Manager v4.4.3 测试版 · Windows / macOS 通用源码
 
 Mac 端用途
 将可信 Python 脚本加入 Finder 的“快速操作 / 服务”，支持选中文件或文件夹后运行。
@@ -75,4 +75,11 @@ v4.4.2 安全重建
 重建设置部署目标 macOS 11，不再依赖原 Intel 预编译组件的 macOS 14 部署目标；低版本实际交互仍需验收。
 直接安装 tkinterdnd2 后运行源码可能加载它自带的预编译库，仅供调试；对外分发请使用上述隔离构建流程生成的 DMG。
 滚动已补 Tk 9 双指事件；透明提示框改用 Mac 原生透明背景；应用图标与 Windows 使用同一个 logo.ico。
+
+2026-12-17 v4.4.3 界面修复测试版（通过 GitHub Actions 构建 DMG）
+- 修正 Mac Tk 9 TouchpadScroll 的纵向方向；普通鼠标滚轮和 Windows 的滚动方向保持原逻辑。
+- Mac 滚动事件按 16 ms 合并更新；滚动条复用滑块，滚动时取消悬浮提示，减少重绘闪烁。
+- Mac 悬浮提示改为实色背景，替代上面旧构建所述的原生透明背景，避免黑色边角。
+- “列表图标”的悬浮提示及图标选择窗口说明：Mac 使用 Automator 快速操作，不能像 Windows 右键菜单一样指定每项的自定义 ICO 图标。
+- 本次已通过 Windows 回归测试及 Tk 9 上的 Mac 分支模拟；实际 Mac 黑边、闪烁和系统自然滚动设置仍需真机确认。
 
