@@ -887,7 +887,7 @@ class IconPickerDialog(tk.Toplevel):
         max_h=max(1,self.winfo_screenheight()-100)
         w=min(640,max_w)
         h=min(570 if IS_MAC else 520,max_h)
-        self.minsize(min(560,max_w),min(420,max_h))
+        self.minsize(min(560,max_w),min(520 if IS_MAC else 480,max_h))
         self.geometry(f'{w}x{h}')
         from window_position import place_popup
         place_popup(self,parent.winfo_rootx()+(parent.winfo_width()-w)//2,

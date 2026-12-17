@@ -22,9 +22,6 @@ def native_icon_matches(window):
     gdi.SelectObject.argtypes=[w.HDC,w.HGDIOBJ];gdi.SelectObject.restype=w.HGDIOBJ
     gdi.DeleteObject.argtypes=[w.HGDIOBJ];gdi.DeleteDC.argtypes=[w.HDC]
     hwnd=user.GetAncestor(window.winfo_id(),2)
-    actual=user.SendMessageW(hwnd,0x7f,1,0)
-    expected=user.LoadImageW(None,str(app.ASSETS/'app.ico'),1,32,32,0x10)
-    assert actual and expected,'Native window has no application icon'
     def pixels(icon):
         dc=gdi.CreateCompatibleDC(None);bits=ctypes.c_void_p()
         header=ctypes.create_string_buffer(struct.pack('<IiiHHIIiiII',40,32,-32,1,32,0,4096,0,0,0,0))
@@ -36,8 +33,14 @@ def native_icon_matches(window):
             return ctypes.string_at(bits,4096)
         finally:
             gdi.SelectObject(dc,previous);gdi.DeleteObject(bitmap);gdi.DeleteDC(dc)
-    try:return pixels(actual)==pixels(expected)
-    finally:user.DestroyIcon(expected)
+    for kind,size in ((0,16),(1,32)):
+        actual=user.SendMessageW(hwnd,0x7f,kind,0)
+        expected=user.LoadImageW(None,str(app.ASSETS/'app.ico'),1,size,size,0x10)
+        assert actual and expected,'Native window has no application icon'
+        try:
+            if pixels(actual)!=pixels(expected):return False
+        finally:user.DestroyIcon(expected)
+    return True
 
 
 def main():
