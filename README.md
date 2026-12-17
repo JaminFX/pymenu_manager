@@ -2,7 +2,7 @@
 
 Windows 右键菜单与 macOS Finder 快速操作的 Python 脚本管理器。
 
-当前共用源码：v4.4.4（布局修复及安全审核版）。此前 v4.4.2 测试包已通过 Intel / Apple Silicon 云端原生测试、双架构构建与打包启动验证。
+当前共用源码：v4.4.5（统一 LOGO、扩充图标与颜色设置）。此前 v4.4.2 测试包已通过 Intel / Apple Silicon 云端原生测试、双架构构建与打包启动验证。
 当前未做 Apple Developer ID 签名与公证，Finder 菜单交互、触控板和多屏仍需人工验收。
 
 v4.4.3 包含 Mac 界面修复（提示框黑边、列表滚动重绘、触控板方向及图标说明），使用 GitHub Actions 构建通用 DMG，视觉效果由测试者在 Mac 上确认。详见 [修复记录](docs/Mac界面修复记录-2026-12-17.md)。
@@ -51,3 +51,7 @@ Mac 云端流程：`.github/workflows/macos.yml`；支持手动执行，并在 `
 
 当前 v4.4.2 构建验证：https://github.com/JaminFX/pymenu_manager/actions/runs/48944913262
 当前 DMG 使用从固定上游源码重建的双架构 TkDnD；详情与告警处置见 docs/安全审核报告-v4.4.2.txt。
+
+当前 v4.4.4 已生成 Windows 安装包与 Mac universal2 DMG。两端统一安全审核见 [安全审核报告](docs/安全审核报告-v4.4.4.md)；其中保留了已接受风险、上游未修复问题和未完成验证，不代表零漏洞认证。
+
+v4.4.5：窗口使用设计 LOGO，紧凑图标选择器提供 96 个 Lucide 图标、六类分类、搜索和自定义颜色。资源校验覆盖源码及实际打包后的资源。

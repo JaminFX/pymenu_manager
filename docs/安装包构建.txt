@@ -1,0 +1,27 @@
+﻿安装包构建
+
+运行 dev/build_windows.ps1：
+1. 执行 dev/tests 中的单元检查。
+2. PyInstaller 只构建 onedir 运行程序并执行 GUI 启动检查。
+3. dev/tools/package_release.py 从干净构建产物创建安装负载，不读取或打包个人配置和脚本库。
+4. dev/tools/build_installer.py 使用本机 Inno Setup 6.5+ 编译中文安装包。
+
+唯一对外分发程序为 release/PyMenuManager-Setup-v4.4.5-x64.exe。
+不构建 onefile 应用程序，不发布 SingleFile 或便携 ZIP。
+注意：安装包本身也是一个 EXE，但它只在安装/升级时展开组件，不是每次运行软件都自解压的 SingleFile。
+
+安装验证：dev/environments/release31411/Scripts/python.exe dev/tools/verify_installer.py --isolated
+该脚本使用 dev/build/installer-tests 下的隔离目录，执行安装、升级、已安装程序启动和卸载验证。
+使用独立 AppId，不升级或卸载用户已有安装；测试用注册项与快捷方式在结束后移除。
+
+dev/requirements-build.lock 已固定 Windows x64 wheel 的版本和 SHA256；构建必须通过 --require-hashes 验证。
+重建图标前可安装 dev/requirements-assets.lock，其中固定 Pillow / resvg-py 的版本与 wheel 摘要。
+性能复测：dev/environments/build/Scripts/python.exe dev/tools/profile_ui.py --label current
+只读源码和备份密钥模式检查：dev/environments/release31411/Scripts/python.exe dev/tools/security_inventory.py
+
+中文翻译来自 Inno Setup 官方列出的简体中文资源，URL 与 SHA256 记录在 installer/vendor/translation-source.json。
+官方参考：
+https://jrsoftware.org/inno-setup/documentation/topic_setup_privilegesrequired.htm
+https://jrsoftware.org/inno-setup/documentation/topic_setup_usepreviousappdir.htm
+https://jrsoftware.org/inno-setup/documentation/topic_filessection.htm
+https://jrsoftware.org/inno-setup/translations
