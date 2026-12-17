@@ -44,7 +44,7 @@ def main():
     icon_type={128:b'ic07',256:b'ic08',512:b'ic09'}[dimension]
     iconfile=stage/'PyMenuManager.icns'
     iconfile.write_bytes(struct.pack('>4sI',b'icns',len(icon)+16)+struct.pack('>4sI',icon_type,len(icon)+8)+icon)
-    command=[python,'-m','PyInstaller','--noconfirm','--clean','--windowed','--onedir','--noupx',
+    command=[python,DEV/'tools/freeze_macos.py','--noconfirm','--clean','--windowed','--onedir','--noupx','--log-level','DEBUG',
              '--name','PyMenu Manager','--osx-bundle-identifier','com.jaminfx.pymenu-manager',
              '--target-architecture',args.arch,'--icon',iconfile,'--add-data',str(SRC/'assets')+':assets',
              '--distpath',stage/'app','--workpath',stage/'work','--specpath',stage/'spec']
