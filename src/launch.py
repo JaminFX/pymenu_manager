@@ -3,16 +3,14 @@ import ctypes
 import os
 import subprocess
 import sys
-from startup_feedback import close_native
 from platform_bridge import IS_WINDOWS,data_directory
 
 
 def main():
-    smoke_test=sys.argv[1:] in (['--smoke-test'],['--smoke-test-slow'])
+    smoke_test=sys.argv[1:]==['--smoke-test']
     if IS_WINDOWS and not smoke_test and not ctypes.windll.shell32.IsUserAnAdmin():
         frozen=getattr(sys,'frozen',False)
         args=[] if frozen else [os.path.abspath(__file__)]
-        close_native()  # Never leave an unelevated splash behind the UAC prompt.
         directory=os.path.dirname(sys.executable) if frozen else os.path.dirname(os.path.abspath(__file__))
         result=ctypes.windll.shell32.ShellExecuteW(None,'runas',sys.executable,subprocess.list2cmdline(args),directory,1)
         if result<=32:raise OSError('管理员授权已取消或启动失败')
@@ -25,7 +23,6 @@ if __name__=='__main__':
     try:
         main()
     except Exception:
-        close_native()
         import traceback
         from pathlib import Path
         import tkinter as tk
@@ -41,5 +38,3 @@ if __name__=='__main__':
         messagebox.showerror('启动失败',detail,parent=root)
         root.destroy()
         sys.exit(1)
-    finally:
-        close_native()

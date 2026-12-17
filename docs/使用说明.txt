@@ -1,6 +1,6 @@
-﻿PyMenu Manager v4.4.5（Windows x64）
+﻿PyMenu Manager v4.4.6（Windows x64）
 
-下载安装包 PyMenuManager-Setup-v4.4.5-x64.exe，按中文向导安装。
+下载安装包 PyMenuManager-Setup-v4.4.6-x64.exe，按中文向导安装。
 安装完成后，从桌面或开始菜单的 PyMenu Manager 快捷方式运行。
 运行组件只在安装或升级时展开，日常启动无需每次自解压；不再提供 SingleFile 应用程序。
 
@@ -57,3 +57,5 @@ dev/tools/build_icons.py 只用于重新生成图标（构建用 resvg-py 0.5.0�
 保留管理员权限和全局菜单的现有行为；内部脚本与外部脚本一样应仅运行可信来源。
 EXE 未签名；SHA256SUMS.txt 可核对文件一致性。
 
+
+当前 v4.4.6：不显示启动画面。PT 年份按脚本存放目录检查所有 .py/.pyw 的 _PT四位年份，直接点击批量替换即可检查并预览；保留备份。界面 LOGO 使用预生成抗锯齿尺寸，窗口与菜单继续使用 ICO。

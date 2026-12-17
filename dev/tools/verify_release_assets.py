@@ -6,14 +6,22 @@ import base64
 import hashlib
 import json
 import zlib
+import struct
 from icon_catalog import ICON_CHOICES
+from app_identity import LOGO_SIZES
 
 
 def verify(assets):
-    required=['app.ico','app.png','startup.png','icon-masks.json','lucide-source.json',
+    required=['app.ico','app.png','icon-masks.json','lucide-source.json',
               'LUCIDE-LICENSE.txt','PYTHON-LICENSE.txt','TKINTERDND2-LICENSE.txt','TKDND-LICENSE.txt']
+    required += [f'app-{size}.png' for size in LOGO_SIZES]
+    if (assets/'startup.png').exists():raise ValueError('Retired startup image remains in package')
     for name in required:
         if not (assets/name).is_file():raise ValueError('Missing packaged asset: '+name)
+    for size in LOGO_SIZES:
+        image=(assets/f'app-{size}.png').read_bytes()
+        if image[:8]!=b'\x89PNG\r\n\x1a\n' or struct.unpack_from('>II',image,16)!=(size,size):
+            raise ValueError('Invalid native-size logo asset: '+str(size))
     if (assets/'app.ico').read_bytes()!=(SRC/'logo.ico').read_bytes():raise ValueError('Application logo differs from canonical logo.ico')
     masks=json.loads((assets/'icon-masks.json').read_text(encoding='utf-8'))
     sources=json.loads((assets/'lucide-source.json').read_text(encoding='utf-8'))

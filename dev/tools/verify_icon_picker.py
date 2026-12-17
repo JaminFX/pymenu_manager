@@ -34,6 +34,8 @@ def verify(parent):
                 colored=picker.ico_var.get()
                 assert colored!=original and colored.endswith('folder-12ab34.ico')
                 assert Path(original).read_bytes()!=Path(colored).read_bytes()
+                photos=tuple(picker._lucide_photos)
+                assert picker._apply_icon_color() and tuple(picker._lucide_photos)==photos,'Unchanged color recreated every icon image'
                 mode=app.appearance.MODE
                 try:
                     app.appearance.set_mode('light')

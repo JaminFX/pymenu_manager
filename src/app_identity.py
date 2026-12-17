@@ -4,10 +4,16 @@ import tkinter as tk
 from platform_bridge import IS_WINDOWS
 
 ASSETS=Path(__file__).resolve().parent/'assets'
+LOGO_SIZES=(16,20,24,28,32,40,48,56,64,128,256)
 
 
 def application_logo_label(parent,**options):
-    photo=tk.PhotoImage(master=parent,file=str(ASSETS/'app.png')).subsample(8)
+    root=parent._root()
+    desired=32*parent.winfo_fpixels('1i')/96 if IS_WINDOWS else 32
+    size=min((24,28,32,40,48,56,64),key=lambda value:abs(value-desired))
+    cache=getattr(root,'_app_logo_cache',{})
+    if size not in cache:cache[size]=tk.PhotoImage(master=root,file=str(ASSETS/f'app-{size}.png'))
+    root._app_logo_cache=cache;photo=cache[size]
     label=tk.Label(parent,image=photo,bd=0,**options)
     label._app_logo_photo=photo
     return label
@@ -15,9 +21,8 @@ def application_logo_label(parent,**options):
 
 def install_app_icons(root):
     if getattr(root,'_app_icons_installed',False):return
-    photo=tk.PhotoImage(master=root,file=str(ASSETS/'app.png'))
     # Aqua uses only the first photo for the application/Dock icon.
-    root._app_icon_photos=[photo.subsample(max(1,photo.width()//size)) for size in (256,128,32,16)]
+    root._app_icon_photos=[tk.PhotoImage(master=root,file=str(ASSETS/f'app-{size}.png')) for size in (256,128,32,16)]
     root.iconphoto(True,*root._app_icon_photos)
     if IS_WINDOWS:root.iconbitmap(default=str(ASSETS/'app.ico'))
     def apply(window):

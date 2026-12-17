@@ -29,8 +29,8 @@ def text_blocks(xml):
     return paragraphs or [flatten(root)]
 
 
-def find_fields(xml,labels):
-    blocks=text_blocks(xml)
+def find_fields(xml,labels,*,blocks=None):
+    if blocks is None:blocks=text_blocks(xml)
     result={'prep':None,'review':None,'_text':'\n'.join(blocks)}
     patterns={role:[(label,re.compile(r'\s*'.join(map(re.escape,label)))) for label in names]
               for role,names in labels.items()}

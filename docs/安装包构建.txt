@@ -6,7 +6,7 @@
 3. dev/tools/package_release.py 从干净构建产物创建安装负载，不读取或打包个人配置和脚本库。
 4. dev/tools/build_installer.py 使用本机 Inno Setup 6.5+ 编译中文安装包。
 
-唯一对外分发程序为 release/PyMenuManager-Setup-v4.4.5-x64.exe。
+唯一对外分发程序为 release/PyMenuManager-Setup-v4.4.6-x64.exe。
 不构建 onefile 应用程序，不发布 SingleFile 或便携 ZIP。
 注意：安装包本身也是一个 EXE，但它只在安装/升级时展开组件，不是每次运行软件都自解压的 SingleFile。
 

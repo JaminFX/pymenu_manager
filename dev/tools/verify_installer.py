@@ -74,7 +74,7 @@ def main():
         assert ('DefaultInstallDirectory='+expected_default).casefold() in (logs/'install.log').read_text(encoding='utf-8-sig').casefold()
         result['first_install_default_is_standard']=True
         assert installed_path()==target.resolve()
-        assert (target/'PyMenuManager.exe').is_file() and (target/'_internal/assets/startup.png').is_file()
+        assert (target/'PyMenuManager.exe').is_file() and (target/'_internal/assets/app.ico').is_file()
         assert shortcut.is_file(),'Start menu shortcut missing'
         preserved();result['install_preserves_data']=True;result['start_menu_shortcut']=True
         run([target/'PyMenuManager.exe','--smoke-test']);result['installed_gui_smoke']=True

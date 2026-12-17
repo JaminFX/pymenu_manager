@@ -145,6 +145,9 @@ def run_preview(namespace, output):
                         assert not dialog.winfo_ismapped(),'Settings mapped during layout'
                     with patch.object(settings_class,'_build',check_hidden_build):
                         settings=settings_class(window,{'scripts_dir':str(odt_root)},lambda:None)
+                    while settings._scan_task.job is not None:
+                        ready=tk.BooleanVar(settings,False)
+                        settings.after(50,lambda:ready.set(True));settings.wait_variable(ready)
                     settings.update()
                     assert map_sizes and all(size==(720,740) for size in map_sizes),map_sizes
                     def labels(widget):

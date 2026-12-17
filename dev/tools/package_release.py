@@ -16,7 +16,7 @@ def main():
     staging=(ROOT/parser.parse_args().staging).resolve()
     if not staging.is_relative_to(ROOT):raise ValueError('Staging must be inside the project')
     runtime=staging/NAME
-    assert (runtime/'_internal/assets/startup.png').is_file()
+    assert (runtime/'_internal/assets/app.ico').is_file()
     dist=ROOT/'dist';dist.mkdir(exist_ok=True)
     package_dir=ROOT/'dev/build/installer';package_dir.mkdir(parents=True,exist_ok=True)
     payload=Path(tempfile.mkdtemp(prefix='payload-',dir=package_dir))

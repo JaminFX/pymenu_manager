@@ -33,8 +33,9 @@ from platform_bridge import (IS_MAC,IS_WINDOWS,FileDrop,recycle_folder,data_dire
                              find_mac_python,valid_python,open_folder,refresh_services)
 from mac_services import MacServices
 from batch_dialog import BatchLoadDialog
-from odt_fields import find_fields
-from startup_feedback import StartupFeedback
+from odt_fields import find_fields,text_blocks
+from pt_years import scan_folder,year_plan,replace_years,PT_YEAR
+from background_task import BackgroundTask
 import appearance
 try:ctypes.windll.shcore.SetProcessDpiAwareness(1)
 except (OSError,AttributeError):pass
@@ -52,7 +53,7 @@ try:
 except ImportError:
     WINREG_OK = False
 
-VERSION = "v4.4.5"
+VERSION = "v4.4.6"
 MENU_TARGETS=('文件','文件夹') if IS_MAC else ('文件','文件夹','文件夹空白','桌面空白')
 MAC_ICON_NOTE='图标仅用于软件列表。Mac 通过 Automator 快速操作注册菜单，无法像 Windows 右键菜单一样指定每项的自定义 ICO 图标。'
 
@@ -450,7 +451,7 @@ def save_settings(settings,wait=True):
         except Exception as error:print(f'设置保存失败: {error}')
     return future
 
-# ── 扫描：template.odt 与 rename_tool 脚本 ────────────────────────────────────
+# ── 扫描：template.odt 与内容包含 PT 年份的脚本 ────────────────────────────────────
 
 # odt 里两种“整理人/复查人”字段的标签文本
 ODT_LABELS = {
@@ -464,26 +465,9 @@ ODT_CLEAN_LABELS = {
     "review": ["工程复查人：", "工程复查人:"],
 }
 
-def scan_scripts_dir(folder):
-    """
-    递归扫描总文件夹，返回：
-      odt_files       : 所有名为 template.odt 的文件路径
-      rename_scripts  : 所有文件名包含 rename_tool 的 .py 脚本路径
-    """
-    result = {"odt_files": [], "rename_scripts": []}
-    if not folder or not Path(folder).exists():
-        return result
-    root = Path(folder)
-    try:
-        for p in root.rglob("*.odt"):
-            if p.name.lower() == "template.odt":
-                result["odt_files"].append(str(p))
-        for p in root.rglob("*.py"):
-            if "rename_tool" in p.name.lower():
-                result["rename_scripts"].append(str(p))
-    except Exception as e:
-        print(f"扫描失败: {e}")
-    return result
+def scan_scripts_dir(folder,cancel=None,templates=True):
+    return scan_folder(folder,cancel=cancel,templates=templates)
+
 
 def _read_odt_content_xml(odt_path):
     """读出 odt（zip 包）里 content.xml 的文本内容。"""
@@ -559,33 +543,17 @@ def replace_odt_names(odt_path, name_map, backup=True):
         return False, str(e), 0
 
 def extract_pt_year(py_path):
-    """从脚本源码里找 _PT年份（4位数字），返回年份字符串，找不到返回 ''。"""
     try:
-        text,_ = read_script_source(py_path)
-    except Exception:
-        return ""
-    m = re.search(r"_PT(\d{4})", text)
-    return m.group(1) if m else ""
+        text,_=read_script_source(py_path)
+        match=PT_YEAR.search(text)
+        return match[1] if match else ''
+    except (OSError,ValueError,UnicodeError):return ''
 
-def replace_pt_year(py_path, old_year, new_year, backup=True):
-    """把脚本源码里所有 _PT旧年份 替换成 _PT新年份。返回 (ok, msg, 替换次数)"""
-    if not old_year or not new_year or old_year == new_year:
-        return True, "无需修改（年份未变化）", 0
-    if not re.fullmatch(r"[0-9]{4}", old_year) or not re.fullmatch(r"[0-9]{4}", new_year):
-        return False, "年份必须为四位数字", 0
-    try:
-        py_path=plain_path(py_path)
-        text,enc = read_script_source(py_path)
-        old_tag, new_tag = f"_PT{old_year}", f"_PT{new_year}"
-        cnt = text.count(old_tag)
-        if cnt == 0:
-            return True, "未找到匹配文本", 0
-        if backup:backup_file(py_path)
-        text = text.replace(old_tag, new_tag)
-        atomic_write(py_path, text.encode(enc))
-        return True, "", cnt
-    except Exception as e:
-        return False, str(e), 0
+
+def replace_pt_year(py_path,old_year,new_year,backup=True):
+    if not old_year or not new_year or old_year==new_year:return True,'无需修改',0
+    return replace_years(py_path,new_year,old_year=old_year,backup=backup)
+
 
 # ── 导出 / 导入 ───────────────────────────────────────────────────────────────
 
@@ -1001,6 +969,7 @@ class IconPickerDialog(tk.Toplevel):
             button.grid(row=index//4,column=index%4,sticky='nsew',padx=4,pady=4)
             self._lucide_buttons[name]=button
         for column in range(4):grid.columnconfigure(column,weight=1)
+        self._painted_icon_color=self.icon_color.get()
         self._search_icon_trace=self.icon_search.trace_add('write',self._filter_icons)
         self.bind('<Destroy>',self._dispose_icon_search,add='+')
         self._filter_icons()
@@ -1026,10 +995,12 @@ class IconPickerDialog(tk.Toplevel):
             messagebox.showerror('颜色格式错误',str(error),parent=self);return False
         self.icon_color.set(color)
         self.color_swatch.tk.call(self.color_swatch._w,'configure','-background',color)
-        self._lucide_photos=[]
-        for name,button in self._lucide_buttons.items():
-            photo=tk.PhotoImage(master=self,data=icon_bytes(name,28,color,literal=True),format='png')
-            self._lucide_photos.append(photo);button.configure(image=photo)
+        if color!=self._painted_icon_color:
+            self._lucide_photos=[]
+            for name,button in self._lucide_buttons.items():
+                photo=tk.PhotoImage(master=self,data=icon_bytes(name,28,color,literal=True),format='png')
+                self._lucide_photos.append(photo);button.configure(image=photo)
+            self._painted_icon_color=color
         name,_=icon_selection(self.ico_var.get())
         if name:return self._select_lucide(name)
         return True
@@ -1423,7 +1394,9 @@ class SettingsDialog(tk.Toplevel):
         self.geometry(f"{w}x{h}+{px}+{py}")
         self.minsize(660, 520)
 
-        self.scan_result = {"odt_files": [], "rename_scripts": []}
+        self.scan_result = {"odt_files": [], "pt_scripts": []}
+        self._odt_cache={}
+        self._scan_task=BackgroundTask(self)
         self.detected_prep   = ""   # 从 template.odt 中实际检测到的“整理人”当前姓名
         self.detected_review = ""   # 从 template.odt 中实际检测到的“复查人”当前姓名
         self._build()
@@ -1503,8 +1476,9 @@ class SettingsDialog(tk.Toplevel):
         row=tk.Frame(content,bg=BG3);row.pack(fill='x')
         self.dir_var=tk.StringVar(value=self.settings.get('scripts_dir',''))
         RoundedEntry(row,textvariable=self.dir_var,bg=BG4,fg=TEXT,insertbackground=TEXT,font=(UI_FONT,9)).pack(side='left',fill='x',expand=True)
-        for text,cmd,color in [('浏览',self._browse_dir,BG4),('扫描',self._do_scan,ACCENT2)]:
-            ActionButton(row,text=text,command=cmd,bg=color,fg=TEXT,minwidth=76).pack(side='left',padx=(7,0))
+        ActionButton(row,text='浏览',command=self._browse_dir,bg=BG4,fg=TEXT,minwidth=76).pack(side='left',padx=(7,0))
+        self.scan_button=ActionButton(row,text='扫描',command=self._do_scan,bg=ACCENT2,fg=TEXT,minwidth=76)
+        self.scan_button.pack(side='left',padx=(7,0))
         self.scan_lbl=tk.Label(content,text='尚未扫描',bg=BG3,fg=TEXT3,font=(UI_FONT,9),anchor='w');self.scan_lbl.pack(fill='x',pady=(8,0))
 
         content=section('签字姓名管理 · template.odt','从模板中识别整理人、复查人姓名。批量替换前会显示变更预览，并可备份原文件。日期等其他内容保持不变。')
@@ -1523,14 +1497,16 @@ class SettingsDialog(tk.Toplevel):
         odt_slot=odt_canvas.create_window((0,0),window=self.odt_list_inner,anchor='nw')
         self.odt_list_inner.bind('<Configure>',lambda e:odt_canvas.configure(scrollregion=odt_canvas.bbox('all')))
         odt_canvas.bind('<Configure>',lambda e:odt_canvas.itemconfigure(odt_slot,width=e.width))
-        ActionButton(content,text='保存并批量替换姓名',command=self._apply_names,bg=ACCENT2,fg=WHITE,minheight=38).pack(anchor='e')
+        self.names_button=ActionButton(content,text='保存并批量替换姓名',command=self._apply_names,bg=ACCENT2,fg=WHITE,minheight=38)
+        self.names_button.pack(anchor='e')
 
-        content=section('命名规则年份 · _PT年份','扫描文件名包含 rename_tool 的脚本，识别命名规则中的 _PT年份。')
+        content=section('命名规则年份 · _PT年份','检查所选目录下所有 .py / .pyw 内容，统一修改 _PT四位年份；无需先点扫描，修改前可预览和备份。')
         row=tk.Frame(content,bg=BG3);row.pack(fill='x')
-        tk.Label(row,text='当前年份',bg=BG3,fg=TEXT2,font=(UI_FONT,9)).pack(side='left',padx=(0,12))
+        tk.Label(row,text='目标年份',bg=BG3,fg=TEXT2,font=(UI_FONT,9)).pack(side='left',padx=(0,12))
         self.pt_year_var=tk.StringVar(value=self.settings.get('pt_year',''))
         RoundedEntry(row,textvariable=self.pt_year_var,bg=BG4,fg=TEXT,insertbackground=TEXT,width=10,font=(UI_FONT,10)).pack(side='left')
-        ActionButton(row,text='保存并批量替换年份',command=self._apply_pt_year,bg=ACCENT2,fg=WHITE,minheight=38).pack(side='right')
+        self.pt_year_button=ActionButton(row,text='保存并批量替换年份',command=self._apply_pt_year,bg=ACCENT2,fg=WHITE,minheight=38)
+        self.pt_year_button.pack(side='right')
 
         if IS_MAC:
             content=section('Finder 快速操作','注册到当前用户 ~/Library/Services；启用情况也可在系统设置的键盘快捷键“服务”中检查。')
@@ -1602,43 +1578,50 @@ class SettingsDialog(tk.Toplevel):
     def _toast(self, msg, color=TEXT2):
         self.status_lbl.config(text=msg, fg=color)
 
-    def _do_scan(self, silent=False):
-        folder = self.dir_var.get().strip()
-        if not folder:
-            if not silent: self._toast("请先选择脚本存放位置", AMBER)
+    def _set_scan_busy(self,busy):
+        for button in (self.scan_button,self.pt_year_button,self.names_button):
+            button.configure(state='disabled' if busy else 'normal')
+
+    def _scan_failure(self,error):
+        self._set_scan_busy(False)
+        self._toast('检查失败：'+str(error),RED)
+
+    def _do_scan(self,silent=False):
+        folder=self.dir_var.get().strip()
+        if not folder or not Path(folder).is_dir():
+            if not silent:self._toast('请先选择有效的脚本存放位置',AMBER)
             return
-        if not Path(folder).exists():
-            if not silent: self._toast("该文件夹不存在", RED)
-            return
-        self.settings["scripts_dir"] = folder
-        save_settings(self.settings)
-        self.scan_result = scan_scripts_dir(folder)
-        odts = self.scan_result["odt_files"]
-        scripts = self.scan_result["rename_scripts"]
-        self.scan_lbl.config(
-            text=f"扫描到 {len(odts)} 个 template.odt  ·  {len(scripts)} 个含 rename_tool 的脚本",
-            fg=TEXT2)
-        # 逐个扫描所有 template.odt（不同文件可能用的是不同措辞的字段——一份文件
-        # 用「工程整理人：」这种干净格式，另一份用「整理工程人员签字：」这种带日期的格式，
-        # 只有前一种能安全提取出姓名），把能识别到的姓名合并起来，作为当前姓名
-        det_prep, det_review = "", ""
-        for odt in odts:
-            p, r = extract_odt_names(odt)
-            if p and not det_prep:   det_prep = p
-            if r and not det_review: det_review = r
-            if det_prep and det_review:
-                break
-        self.detected_prep, self.detected_review = det_prep, det_review
-        # 自动带出当前姓名 / 年份（仅在输入框为空时才自动填充，不覆盖用户已输入的内容）
-        if det_prep and not self.prep_var.get():     self.prep_var.set(det_prep)
-        if det_review and not self.review_var.get(): self.review_var.set(det_review)
-        if scripts and not self.pt_year_var.get():
-            for sp in scripts:
-                y = extract_pt_year(sp)
-                if y:
-                    self.pt_year_var.set(y)
-                    break
-        self._render_odt_list()
+        self.settings['scripts_dir']=folder;save_settings(self.settings)
+        self._set_scan_busy(True);self.scan_lbl.configure(text='正在检查目录…',fg=TEXT2)
+        def read(cancel):
+            result=scan_scripts_dir(folder,cancel=cancel)
+            cache={};clean={}
+            for path in result['odt_files']:
+                if cancel.is_set():return result,cache,clean
+                try:
+                    xml=_read_odt_content_xml(path);blocks=text_blocks(xml)
+                    cache[path]=find_fields(xml,ODT_LABELS,blocks=blocks)
+                    clean[path]=find_fields(xml,ODT_CLEAN_LABELS,blocks=blocks)
+                except Exception:
+                    cache[path]={'prep':None,'review':None,'_text':'','_error':'模板内容读取失败或 XML 格式不受支持'}
+            return result,cache,clean
+        def done(payload):
+            self._set_scan_busy(False)
+            self.scan_result,self._odt_cache,clean=payload
+            result=self.scan_result
+            self.scan_lbl.configure(text=f"找到 {len(result['odt_files'])} 个模板 · 检查 {result['scripts_checked']} 个脚本 · {len(result['pt_scripts'])} 个含 PT 年份"+
+                                    (f" · {result['error_count']} 项跳过" if result['error_count'] else ''),fg=TEXT2)
+            prep=review=''
+            for fields in clean.values():
+                if not prep and fields['prep']:prep=fields['prep'][1]
+                if not review and fields['review']:review=fields['review'][1]
+            self.detected_prep,self.detected_review=prep,review
+            if prep and not self.prep_var.get():self.prep_var.set(prep)
+            if review and not self.review_var.get():self.review_var.set(review)
+            if result['pt_scripts'] and not self.pt_year_var.get():
+                self.pt_year_var.set(result['pt_years'][result['pt_scripts'][0]][0])
+            self._render_odt_list()
+        self._scan_task.start(read,done,self._scan_failure)
 
     def _render_odt_list(self):
         """
@@ -1656,7 +1639,7 @@ class SettingsDialog(tk.Toplevel):
             return
         cur_prep, cur_review = self.detected_prep, self.detected_review
         for odt in odts:
-            info = extract_odt_display_info(odt)
+            info = self._odt_cache.get(odt) or extract_odt_display_info(odt)
             if info.get('_error'):
                 tk.Label(self.odt_list_inner,text=str(odt)+'\n'+info['_error'],bg=BG3,fg=AMBER,font=(UI_FONT,8),wraplength=540,justify='left').pack(anchor='w',padx=8,pady=6)
                 continue
@@ -1704,6 +1687,12 @@ class SettingsDialog(tk.Toplevel):
                          wraplength=500, justify="left").pack(anchor="w")
 
     def _apply_names(self):
+        if self._scan_task.job is not None:
+            self._toast('目录仍在检查，请稍候',AMBER);return
+        try:same_folder=self.scan_result.get('root')==str(plain_path(self.dir_var.get().strip()))
+        except (OSError,ValueError):same_folder=False
+        if not same_folder:
+            self._toast('脚本目录已变化，请先扫描新目录再修改模板姓名',AMBER);return
         if not self.scan_result["odt_files"]:
             self._toast("还没有扫描到 template.odt，请先设置并扫描脚本存放位置", AMBER)
             return
@@ -1757,6 +1746,7 @@ class SettingsDialog(tk.Toplevel):
         save_settings(self.settings)
         self.detected_prep   = new_prep   if old_prep   and old_prep   in name_map else old_prep
         self.detected_review = new_review if old_review and old_review in name_map else old_review
+        self._odt_cache={}
         self._render_odt_list()
         if err_c == 0:
             self._toast(f"✅ 已替换 {ok_c} 个文件，共 {total_repl} 处", GREEN)
@@ -1765,42 +1755,36 @@ class SettingsDialog(tk.Toplevel):
         if self.on_change: self.on_change()
 
     def _apply_pt_year(self):
-        if not self.scan_result["rename_scripts"]:
-            self._toast("还没有扫描到含 rename_tool 的脚本，请先设置并扫描脚本存放位置", AMBER)
-            return
-        new_year = self.pt_year_var.get().strip()
-        if not re.fullmatch(r"\d{4}", new_year):
-            self._toast("请输入 4 位数字年份，例如 2023", RED)
-            return
-        changes = []
-        per_file_old = {}
-        for sp in self.scan_result["rename_scripts"]:
-            old_year = extract_pt_year(sp)
-            if old_year and old_year != new_year:
-                per_file_old[sp] = old_year
-                changes.append((sp, f"_PT{old_year}", f"_PT{new_year}"))
-        if not changes:
-            self._toast("年份未变化，或未能在脚本中识别出 _PT年份", AMBER)
-            return
-        dlg = ConfirmReplaceDialog(
-            self, "确认批量替换 PT 年份", changes,
-            "此操作会直接修改上述脚本源码文件，替换后不可撤销\n"
-            "（勾选备份可在同目录生成 .bak 备份文件）。")
-        self.wait_window(dlg)
-        if not dlg.confirmed:
-            return
-        ok_c = err_c = total_repl = 0
-        for sp, old_year in per_file_old.items():
-            ok, msg, cnt = replace_pt_year(sp, old_year, new_year, backup=dlg.do_backup.get())
-            if ok: ok_c += 1; total_repl += cnt
-            else:  err_c += 1
-        self.settings["pt_year"] = new_year
-        save_settings(self.settings)
-        if err_c == 0:
-            self._toast(f"✅ 已替换 {ok_c} 个脚本，共 {total_repl} 处", GREEN)
-        else:
-            self._toast(f"⚠ 成功 {ok_c} 个，失败 {err_c} 个", AMBER)
-        if self.on_change: self.on_change()
+        folder=self.dir_var.get().strip();new_year=self.pt_year_var.get().strip()
+        if not re.fullmatch('[0-9]{4}',new_year):
+            self._toast('请输入四位数字目标年份，例如 2027',RED);return
+        if not folder or not Path(folder).is_dir():
+            self._toast('请先选择有效的脚本存放位置',AMBER);return
+        self._set_scan_busy(True);self._toast('正在检查目录中的 PT 年份…',TEXT2)
+        def read(cancel):
+            scan=scan_scripts_dir(folder,cancel=cancel,templates=False)
+            return scan,year_plan(scan,new_year)
+        def done(payload):
+            self._set_scan_busy(False)
+            scan,plan=payload
+            if not plan:
+                self._toast('未发现需要修改的 _PT年份'+(f"；{scan['error_count']} 项无法读取" if scan['error_count'] else ''),AMBER);return
+            changes=[(item['path'],'、'.join('_PT'+year for year in item['years']),f"_PT{new_year}（{item['count']} 处）") for item in plan]
+            warning='将统一修改上述脚本中的 PT 年份；普通日期和不含 _PT四位年份 的文件不会修改。\n可勾选备份，取消则不修改任何脚本。'
+            if scan['error_count']:warning+=f"\n另有 {scan['error_count']} 项无法读取，已跳过：\n"+'\n'.join(scan['errors'][:5])
+            dialog=ConfirmReplaceDialog(self,'确认批量替换 PT 年份',changes,warning)
+            self.wait_window(dialog)
+            if not dialog.confirmed:return
+            ok_count=failures=total=0;errors=[]
+            for item in plan:
+                ok,message,count=replace_years(item['path'],new_year,backup=dialog.do_backup.get(),expected_digest=item['fingerprint'])
+                if ok:ok_count+=1;total+=count
+                else:failures+=1;errors.append(Path(item['path']).name+'：'+message)
+            self.settings['scripts_dir']=folder;self.settings['pt_year']=new_year;save_settings(self.settings)
+            self._toast(f'已修改 {ok_count} 个脚本，共 {total} 处'+(f'；{failures} 个失败' if failures else ''),AMBER if failures else GREEN)
+            if errors:messagebox.showwarning('部分脚本未修改','\n'.join(errors[:10]),parent=self)
+            if self.on_change:self.on_change()
+        self._scan_task.start(read,done,self._scan_failure)
 
 # ── 主应用 ────────────────────────────────────────────────────────────────────
 
@@ -1841,7 +1825,6 @@ class PyMenuManager(tk.Tk):
         super().__init__()
         self.withdraw()
         if IS_MAC:self._file_drop=FileDrop(self,self._on_dropped,lambda text:self._toast(text,AMBER))
-        self._startup=StartupFeedback(self)
         try:
             self.title(f"PyMenu Manager  {VERSION}")
             install_app_icons(self)
@@ -1865,12 +1848,10 @@ class PyMenuManager(tk.Tk):
             self.geometry(f'{w}x{h}+{max(0,(self.winfo_screenwidth()-w)//2)}+{max(20,(self.winfo_screenheight()-h)//2)}')
             self.deiconify()
             self.update_idletasks()
-            self._startup.close()
             if not IS_MAC:self._file_drop=FileDrop(self,self._on_dropped,lambda text:self._toast(text,AMBER))
             else:self._file_drop.enable_window()
             self.after(2000,self._watch_theme)
         except Exception:
-            self._startup.close()
             self.destroy()
             raise
 
@@ -2709,7 +2690,7 @@ class PyMenuManager(tk.Tk):
 # ── 入口 ─────────────────────────────────────────────────────────────────────
 
 def main():
-    if sys.argv[1:] in (["--smoke-test"],["--smoke-test-slow"]):
+    if sys.argv[1:]==['--smoke-test']:
         # Exercise the packaged GUI without UAC or changing real config/registry.
         global CONFIG_FILE, SETTINGS_FILE, ICON_DIR, LIBRARY_DIR
         # macOS /var is a symlink; use the canonical temp parent for path checks.
@@ -2719,8 +2700,6 @@ def main():
             SETTINGS_FILE = Path(directory) / "settings.json"
             ICON_DIR = Path(directory) / "icons"
             LIBRARY_DIR = Path(directory) / 'pymenu_scripts'
-            if sys.argv[1:]==['--smoke-test-slow']:
-                time.sleep(1.8)  # Isolated test only; normal launches never wait.
             window = PyMenuManager()
             if IS_MAC and not window._file_drop.window_enabled:
                 window.destroy()
