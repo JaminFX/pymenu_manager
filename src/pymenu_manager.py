@@ -972,6 +972,7 @@ class IconPickerDialog(tk.Toplevel):
         colors=tk.Frame(parent,bg=BG2);colors.pack(fill='x',padx=12,pady=(0,6))
         tk.Label(colors,text='图标颜色',bg=BG2,fg=TEXT2,font=(UI_FONT,9)).pack(side='left',padx=(0,6))
         self.color_swatch=tk.Label(colors,bg=self.icon_color.get(),width=2,relief='flat');self.color_swatch.pack(side='left',padx=(0,6))
+        self.color_swatch.tk.call(self.color_swatch._w,'configure','-background',self.icon_color.get())
         RoundedEntry(colors,textvariable=self.icon_color,bg=BG3,fg=TEXT,insertbackground=TEXT,
                      width=8,font=(UI_FONT,9)).pack(side='left',padx=(0,6))
         ActionButton(colors,text='应用',command=self._apply_icon_color,bg=BG3,fg=TEXT2,minwidth=48,padx=8).pack(side='left',padx=(0,6))
@@ -1023,7 +1024,8 @@ class IconPickerDialog(tk.Toplevel):
         try:color=normalize_icon_color(self.icon_color.get().strip())
         except ValueError as error:
             messagebox.showerror('颜色格式错误',str(error),parent=self);return False
-        self.icon_color.set(color);self.color_swatch.configure(bg=color)
+        self.icon_color.set(color)
+        self.color_swatch.tk.call(self.color_swatch._w,'configure','-background',color)
         self._lucide_photos=[]
         for name,button in self._lucide_buttons.items():
             photo=tk.PhotoImage(master=self,data=icon_bytes(name,28,color,literal=True),format='png')

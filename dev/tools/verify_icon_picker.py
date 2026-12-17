@@ -33,6 +33,12 @@ def verify(parent):
                 colored=picker.ico_var.get()
                 assert colored!=original and colored.endswith('folder-12ab34.ico')
                 assert Path(original).read_bytes()!=Path(colored).read_bytes()
+                mode=app.appearance.MODE
+                try:
+                    app.appearance.set_mode('light')
+                    picker.icon_color.set('#e7e5f5');assert picker._apply_icon_color()
+                    assert picker.color_swatch.cget('bg')=='#e7e5f5','Swatch color was translated by theme'
+                finally:app.appearance.set_mode(mode)
                 for width,height in [(640,520),(560,420)]:
                     picker.geometry(f'{width}x{height}');picker.update()
                     for label in picker._wrapping_labels:
