@@ -46,6 +46,12 @@ def verify(parent):
                     picker.geometry(f'{width}x{height}');picker.update()
                     for label in picker._wrapping_labels:
                         assert label.winfo_reqwidth()<=picker.winfo_width()-40,'Notice exceeds window width'
+                        if app.IS_MAC:
+                            assert label.winfo_width()>=picker.winfo_width()-44,'Notice does not fill available width'
+                            assert int(label.cget('wraplength'))>=label.winfo_width()-8,'Notice wraps into a narrow column'
+                            import tkinter.font as tkfont
+                            line_height=tkfont.Font(root=label,font=label.cget('font')).metrics('linespace')
+                            assert label.winfo_height()<=line_height*4+8,'Notice consumes excessive vertical space'
                     canvas=picker.lucide_canvas
                     canvas.yview_moveto(1);picker.update()
                     last=picker._lucide_buttons[ICON_CHOICES[-1][0]]
@@ -64,7 +70,8 @@ def verify(parent):
             finally:picker.destroy()
     return {'icon_count':len(ICON_CHOICES),'default_and_compact_layout':True,'notices_within_width':True,
             'last_icon_reachable':True,'tabs_and_footer_visible':True,'application_window_logo':True,
-            'search_and_categories':True,'independent_color_exports':True,'tk_errors':errors}
+            'search_and_categories':True,'independent_color_exports':True,
+            'full_width_mac_notice':app.IS_MAC,'tk_errors':errors}
 
 
 if __name__=='__main__':

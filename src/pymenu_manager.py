@@ -864,6 +864,7 @@ class IconPickerDialog(tk.Toplevel):
 
     def _resize_content(self,event):
         if event.widget!=self:return
+        if IS_MAC:return  # Mac notices wrap against their own allocated width.
         for label in self._wrapping_labels:
             label.configure(wraplength=max(100,event.width-80))
 
@@ -873,9 +874,13 @@ class IconPickerDialog(tk.Toplevel):
                  bg=BG2, fg=TEXT,
                  font=(UI_FONT, 13, "bold")).pack(anchor="w", padx=20, pady=(14, 6))
         if IS_MAC:
-            note=tk.Label(self,text=MAC_ICON_NOTE,bg=BG2,fg=TEXT2,font=(UI_FONT,9),
+            note=tk.Label(self,text='所选图标仅用于软件内列表。\nFinder「快速操作」菜单由 Automator 注册，不支持为每一项设置图标。',bg=BG2,fg=TEXT2,font=(UI_FONT,9),
                           wraplength=540,justify='left',anchor='w')
             note.pack(fill='x',padx=20,pady=(0,10))
+            def wrap_notice(event):
+                width=max(120,event.width-4)
+                if int(note.cget('wraplength'))!=width:note.configure(wraplength=width)
+            note.bind('<Configure>',wrap_notice,add='+')
             self._wrapping_labels.append(note)
 
         # 预览区
@@ -925,10 +930,11 @@ class IconPickerDialog(tk.Toplevel):
         elif self.ico_var.get() and not Path(self.ico_var.get()).stem.startswith('lucide-'):nb.select(2)
 
     def _build_lucide(self,parent):
-        note=tk.Label(parent,text='Mac 图标仅用于软件列表分类；Finder 菜单不显示自定义 ICO。' if IS_MAC else '统一的线性图标，右键菜单也可使用。',bg=BG2,fg=TEXT3,
-                      font=(UI_FONT,9),wraplength=520,justify='left',anchor='w')
-        note.pack(fill='x',padx=14,pady=12)
-        self._wrapping_labels.append(note)
+        if not IS_MAC:
+            note=tk.Label(parent,text='统一的线性图标，右键菜单也可使用。',bg=BG2,fg=TEXT3,
+                          font=(UI_FONT,9),wraplength=520,justify='left',anchor='w')
+            note.pack(fill='x',padx=14,pady=12)
+            self._wrapping_labels.append(note)
         filters=tk.Frame(parent,bg=BG2);filters.pack(fill='x',padx=12,pady=(0,6))
         self.icon_search=tk.StringVar()
         RoundedEntry(filters,textvariable=self.icon_search,placeholder='搜索名称…',bg=BG3,fg=TEXT,

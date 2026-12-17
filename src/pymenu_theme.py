@@ -259,9 +259,15 @@ class PopupMenu(tk.Toplevel):
         self.withdraw()
         self.overrideredirect(True)
         self.attributes('-topmost', True)
-        # Transparent corner color gives a rounded native popup on Windows.
-        popup_background(self)
-        panel = RoundedPanel(self, bg=INPUT)
+        if IS_MAC:
+            # Aqua composites transparent canvas corners against black.
+            # Keep the complete menu surface opaque, as for Mac tooltips.
+            self.configure(bg=INPUT)
+            panel=tk.Frame(self,bg=INPUT,bd=0,highlightthickness=1,highlightbackground=BORDER)
+        else:
+            popup_background(self)
+            panel = RoundedPanel(self, bg=INPUT)
+        self.panel=panel
         panel.pack(fill='both', expand=True)
         self.buttons = []
         for label, icon, command, enabled, danger in items:

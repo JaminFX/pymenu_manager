@@ -49,6 +49,16 @@ def main():
         assert tip.popup is None,'Scrolling must hide the row tooltip'
         from verify_icon_picker import verify
         picker_layout=verify(window)
+        from pymenu_theme import PopupMenu,INPUT
+        popup=PopupMenu(window,[('编辑菜单','edit',lambda:None,True,False),
+                                ('已禁用','folder',lambda:None,False,False)],40,40)
+        try:
+            window.update()
+            assert not popup.wm_attributes('-transparent'),'Menu still uses Aqua transparency'
+            assert type(popup.panel) is tk.Frame,'Menu still has a transparent rounded canvas'
+            assert popup.cget('bg')==color(INPUT)==popup.panel.cget('bg')
+        finally:
+            if popup.winfo_exists():popup.destroy()
         from verify_pt_year_workflow import verify as verify_years
         pt_year_workflow=verify_years(window)
     finally:window.destroy()
@@ -80,6 +90,7 @@ def main():
             'horizontal_gesture_isolation':True,'solid_tooltip_surface':True,'scroll_hides_tooltip':True,
             'icon_picker_layout':picker_layout,
             'pt_year_workflow':pt_year_workflow,
+            'opaque_context_menu_surface':True,
             'python':sys.version,'openssl':__import__('ssl').OPENSSL_VERSION,
             'expat':__import__('pyexpat').EXPAT_VERSION,'tcl':tk.TclVersion,'tk':tk.TkVersion,
             'physical_drag_manual_qa':'pending','finder_right_click_manual_qa':'pending'}
