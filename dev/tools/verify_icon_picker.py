@@ -13,6 +13,7 @@ from app_identity import install_app_icons
 def verify(parent):
     errors=[]
     install_app_icons(parent)
+    assert parent._app_icon_photos[0].width()==256,'Dock icon must use the full-resolution logo'
     with tempfile.TemporaryDirectory(dir=Path(tempfile.gettempdir()).resolve()) as temporary:
         with patch.object(app,'ICON_DIR',Path(temporary)):
             picker=app.IconPickerDialog(parent)

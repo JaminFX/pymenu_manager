@@ -16,7 +16,8 @@ def application_logo_label(parent,**options):
 def install_app_icons(root):
     if getattr(root,'_app_icons_installed',False):return
     photo=tk.PhotoImage(master=root,file=str(ASSETS/'app.png'))
-    root._app_icon_photos=[photo.subsample(max(1,photo.width()//size)) for size in (16,32,48,128,256)]
+    # Aqua uses only the first photo for the application/Dock icon.
+    root._app_icon_photos=[photo.subsample(max(1,photo.width()//size)) for size in (256,128,32,16)]
     root.iconphoto(True,*root._app_icon_photos)
     if IS_WINDOWS:root.iconbitmap(default=str(ASSETS/'app.ico'))
     def apply(window):
