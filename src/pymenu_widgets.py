@@ -42,8 +42,8 @@ def button_content(text):
     return cleaned, None
 
 
-def icon_bytes(name, size, color):
-    return _icon_bytes(name,size,appearance.color(color))
+def icon_bytes(name, size, color,*,literal=False):
+    return _icon_bytes(name,size,color if literal else appearance.color(color))
 
 
 @lru_cache(maxsize=256)

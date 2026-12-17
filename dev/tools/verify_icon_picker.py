@@ -6,24 +6,40 @@ from pathlib import Path
 from unittest.mock import patch
 import tkinter as tk
 import pymenu_manager as app
+from icon_catalog import ICON_CHOICES,ICON_GROUPS
+from app_identity import install_app_icons
 
 
 def verify(parent):
     errors=[]
+    install_app_icons(parent)
     with tempfile.TemporaryDirectory(dir=Path(tempfile.gettempdir()).resolve()) as temporary:
         with patch.object(app,'ICON_DIR',Path(temporary)):
             picker=app.IconPickerDialog(parent)
             picker.report_callback_exception=lambda *args:errors.append(str(args))
             try:
                 picker.update()
-                assert len(picker._lucide_buttons)==12
-                for width,height in [(700,620),(560,420)]:
+                assert len(picker._lucide_buttons)==len(ICON_CHOICES)==96
+                assert picker.winfo_width()<=650 and picker.winfo_height()<=580
+                assert picker._app_icon_applied,'Dialog did not receive application logo'
+                picker.icon_search.set('麦克风');picker.update()
+                assert picker._visible_icons==['mic']
+                picker.icon_search.set('');picker.icon_group.set('系统与设备');picker._filter_icons();picker.update()
+                assert len(picker._visible_icons)==16
+                picker.icon_group.set('全部');picker._filter_icons()
+                picker._select_lucide('folder')
+                original=picker.ico_var.get()
+                picker.icon_color.set('#12ab34');assert picker._apply_icon_color()
+                colored=picker.ico_var.get()
+                assert colored!=original and colored.endswith('folder-12ab34.ico')
+                assert Path(original).read_bytes()!=Path(colored).read_bytes()
+                for width,height in [(640,520),(560,420)]:
                     picker.geometry(f'{width}x{height}');picker.update()
                     for label in picker._wrapping_labels:
                         assert label.winfo_reqwidth()<=picker.winfo_width()-40,'Notice exceeds window width'
                     canvas=picker.lucide_canvas
                     canvas.yview_moveto(1);picker.update()
-                    last=picker._lucide_buttons['image']
+                    last=picker._lucide_buttons[ICON_CHOICES[-1][0]]
                     assert last.winfo_rooty()+last.winfo_height()<=canvas.winfo_rooty()+canvas.winfo_height()+1,'Last icon is unreachable'
                     canvas.yview_moveto(0)
                     for index in (1,2,0):
@@ -37,8 +53,9 @@ def verify(parent):
                     assert footer and all(item.winfo_height()>1 for item in footer)
                 assert not errors,errors
             finally:picker.destroy()
-    return {'icon_count':12,'default_and_compact_layout':True,'notices_within_width':True,
-            'last_icon_reachable':True,'tabs_and_footer_visible':True,'tk_errors':errors}
+    return {'icon_count':len(ICON_CHOICES),'default_and_compact_layout':True,'notices_within_width':True,
+            'last_icon_reachable':True,'tabs_and_footer_visible':True,'application_window_logo':True,
+            'search_and_categories':True,'independent_color_exports':True,'tk_errors':errors}
 
 
 if __name__=='__main__':

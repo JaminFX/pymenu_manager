@@ -10,7 +10,7 @@ from io import BytesIO
 image=Image.new('RGB',(430,210),'#151520')
 draw=ImageDraw.Draw(image)
 draw.rounded_rectangle((1,1,428,208),radius=14,fill='#191925',outline='#39354f',width=1)
-icon=Image.open(BytesIO(icon_bytes('zap',36,'#b49aff')))
+icon=Image.open(SRC/'assets/app.png').convert('RGBA').resize((40,40),Image.Resampling.LANCZOS)
 image.paste(icon,(26,30),icon)
 def font(size):return ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',size)
 draw.text((78,29),'PyMenu Manager',font=font(24),fill='#e7e5f5')

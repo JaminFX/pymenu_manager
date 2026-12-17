@@ -17,12 +17,16 @@ $buildPython = Join-Path $projectRoot "$releaseEnvironment\Scripts\python.exe"
 if ($LASTEXITCODE) { throw 'Dependency installation failed' }
 & $buildPython dev/run_tests.py
 if ($LASTEXITCODE) { throw 'Security tests failed' }
+& $buildPython dev/tools/verify_release_assets.py
+if ($LASTEXITCODE) { throw 'Application asset verification failed' }
 $icon = Join-Path $projectRoot 'src\logo.ico'
 $assets = Join-Path $projectRoot 'src\assets'
 $splash = Join-Path $assets 'startup.png'
 # Build only the installed runtime; no self-extracting application EXE.
 & $buildPython dev/tools/build_exe.py --noconfirm --clean --onedir --windowed --noupx --name $appName --icon $icon --splash $splash --add-data "$assets;assets" --distpath dev/build/packages --workpath dev/build/portable --specpath dev/build/portable src/launch.py
 if ($LASTEXITCODE) { throw 'Portable directory build failed' }
+& $buildPython dev/tools/verify_release_assets.py --assets "dev/build/packages/$appName/_internal/assets"
+if ($LASTEXITCODE) { throw 'Packaged application assets are incomplete' }
 $portableExe = Join-Path $projectRoot "dev\build\packages\$appName\$appName.exe"
 $portableProcess = Start-Process -FilePath $portableExe -ArgumentList '--smoke-test' -WindowStyle Hidden -PassThru
 if (!$portableProcess.WaitForExit(30000)) {

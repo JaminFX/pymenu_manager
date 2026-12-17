@@ -175,8 +175,10 @@ def run_preview(namespace, output):
                         if expected is None:expected=sizes
                         assert sizes==expected,'Tab dimensions changed when selected'
                         if tab==0:
-                            for button in picker._lucide_buttons.values():
-                                assert button.winfo_rooty()+button.winfo_height()<picker.winfo_rooty()+picker.winfo_height()-50,'Icon tile clipped'
+                            picker.lucide_canvas.yview_moveto(1);picker.update()
+                            button=list(picker._lucide_buttons.values())[-1]
+                            assert button.winfo_rooty()+button.winfo_height()<=picker.lucide_canvas.winfo_rooty()+picker.lucide_canvas.winfo_height()+1,'Last icon cannot be reached'
+                            picker.lucide_canvas.yview_moveto(0)
                         if tab==1:
                             groups=next(w for w in book.pages[1].winfo_children() if isinstance(w,SegmentedNotebook))
                             for group in range(len(groups.pages)):

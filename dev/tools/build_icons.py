@@ -12,6 +12,7 @@ import resvg_py
 from PIL import Image
 
 from project_paths import SRC
+from icon_catalog import ICON_CHOICES
 ROOT = SRC / 'assets'
 REVISION = 'c1a02a04d4f3f7049d44567d62b8b06cff0b9103'
 BASE = f'https://raw.githubusercontent.com/lucide-icons/lucide/{REVISION}'
@@ -20,11 +21,15 @@ NAMES = ('play', 'pause', 'ban', 'pencil', 'refresh-cw', 'wrench', 'file-code-2'
          'folder-output', 'download', 'upload', 'search', 'info', 'settings-2',
          'package', 'layout-grid', 'monitor', 'file-text', 'arrow-up', 'arrow-down',
          'plus', 'check', 'list-checks', 'square-dashed', 'trash-2', 'copy', 'x', 'image')
+NAMES=tuple(dict.fromkeys((*NAMES,*(name for name,label in ICON_CHOICES))))
 
 
 def download(name):
-    source_name = {'file-code-2':'file-code-corner', 'trash-2':'trash'}.get(name, name)
-    data = urlopen(f'{BASE}/icons/{source_name}.svg', timeout=40).read()
+    source_name = {'file-code-2':'file-code-corner','trash-2':'trash','archive-restore':'archive-arrow-up',
+                   'music':'file-music','music-2':'list-music','file-json':'file-braces',
+                   'shield-alert':'shield-exclamation-point'}.get(name, name)
+    with urlopen(f'{BASE}/icons/{source_name}.svg', timeout=40) as response:data=response.read(256*1024+1)
+    if len(data)>256*1024:raise ValueError('SVG source too large: '+name)
     (ROOT / 'lucide' / (name+'.svg')).write_bytes(data)
     svg = data.decode().replace('currentColor', '#ffffff')
     rendered = resvg_py.svg_to_bytes(svg_string=svg, width=192, height=192)

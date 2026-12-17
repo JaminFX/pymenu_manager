@@ -4,6 +4,7 @@ from platform_bridge import UI_FONT,EMOJI_FONT,IS_MAC
 import struct
 from pathlib import Path
 from pymenu_widgets import ActionButton,icon_label
+from app_identity import application_logo_label
 from pymenu_theme import RoundedPanel,SegmentedNotebook,install_scrolling
 
 BG='#17171f';CARD='#1e1e2a';TEXT='#e2e0f0';MUTED='#b3aed8';SOFT='#8d89b8';PURPLE='#b49aff'
@@ -19,7 +20,7 @@ class AboutDialog(tk.Toplevel):
         y=max(20,parent.winfo_y()+(parent.winfo_height()-height)//2)
         self.geometry(f'{width}x{height}+{x}+{y}')
         header=tk.Frame(self,bg=BG);header.pack(fill='x',padx=24,pady=(22,16))
-        icon_label(header,'zap',PURPLE,BG,size=38).pack(side='left',padx=(0,14))
+        application_logo_label(header,bg=BG).pack(side='left',padx=(0,14))
         title=tk.Frame(header,bg=BG);title.pack(side='left',fill='x',expand=True)
         row=tk.Frame(title,bg=BG);row.pack(anchor='w')
         tk.Label(row,text='PyMenu Manager',bg=BG,fg=TEXT,font=(UI_FONT,18,'bold')).pack(side='left')

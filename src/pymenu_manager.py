@@ -21,7 +21,7 @@ import traceback
 import tkinter as tk
 from platform_bridge import UI_FONT,EMOJI_FONT
 import tkinter.font as tkfont
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog, messagebox,colorchooser
 from pathlib import Path
 import tempfile
 from xml.sax.saxutils import escape
@@ -43,6 +43,8 @@ from pymenu_widgets import ActionButton, icon_label, icon_bytes, ASSETS
 from pymenu_theme import (RoundedPanel, RoundedEntry, CheckButton, Scrollbar,
                           SegmentedNotebook, PopupMenu, install_scrolling, ico_photo, Tooltip, install_tooltips)
 from pymenu_graphics import checkbox_png
+from icon_catalog import ICON_CHOICES,ICON_GROUPS,ICON_NAMES,DEFAULT_ICON_COLOR,normalize_icon_color,colored_ico,icon_selection
+from app_identity import install_app_icons,application_logo_label
 
 try:
     import winreg
@@ -50,7 +52,7 @@ try:
 except ImportError:
     WINREG_OK = False
 
-VERSION = "v4.4.4"
+VERSION = "v4.4.5"
 MENU_TARGETS=('文件','文件夹') if IS_MAC else ('文件','文件夹','文件夹空白','桌面空白')
 MAC_ICON_NOTE='图标仅用于软件列表。Mac 通过 Automator 快速操作注册菜单，无法像 Windows 右键菜单一样指定每项的自定义 ICO 图标。'
 
@@ -92,15 +94,15 @@ SETTINGS_FILE = APP_DIR / "pymenu_settings.json"
 LIBRARY_DIR   = APP_DIR / "pymenu_scripts"
 
 
-def persistent_lucide_icon(name):
-    allowed = {'file-code-2','file-text','folder','package','play','wrench',
-               'settings-2','search','shield-check','zap','copy','image'}
-    if name not in allowed:
+def persistent_lucide_icon(name,color=DEFAULT_ICON_COLOR):
+    if name not in ICON_NAMES:
         raise ValueError('未知图标')
+    color=normalize_icon_color(color)
     ICON_DIR.mkdir(exist_ok=True)
-    destination = ICON_DIR / ('lucide-' + name + '.ico')
+    suffix='' if color==DEFAULT_ICON_COLOR else '-'+color[1:]
+    destination = ICON_DIR / ('lucide-' + name + suffix + '.ico')
     if not destination.exists():
-        atomic_write(destination, (ASSETS / 'menu-icons' / (name+'.ico')).read_bytes())
+        atomic_write(destination,colored_ico(name,color))
     return str(destination.resolve())
 
 DEFAULT_SETTINGS = {
@@ -872,6 +874,8 @@ class IconPickerDialog(tk.Toplevel):
         self.result    = None
         self.sel_emoji = tk.StringVar(value=cur_emoji)
         self.ico_var   = tk.StringVar(value=cur_ico)
+        self._selected_lucide,initial_color=icon_selection(cur_ico)
+        self.icon_color=tk.StringVar(value=initial_color)
         self._wrapping_labels=[]
         self._build()
         self.bind('<Configure>',self._resize_content,add='+')
@@ -881,8 +885,8 @@ class IconPickerDialog(tk.Toplevel):
         self.update_idletasks()
         max_w=max(1,self.winfo_screenwidth()-48)
         max_h=max(1,self.winfo_screenheight()-100)
-        w=min(max(700,self.winfo_reqwidth()),max_w)
-        h=min(max(620,self.winfo_reqheight()),max_h)
+        w=min(640,max_w)
+        h=min(570 if IS_MAC else 520,max_h)
         self.minsize(min(560,max_w),min(420,max_h))
         self.geometry(f'{w}x{h}')
         from window_position import place_popup
@@ -957,6 +961,23 @@ class IconPickerDialog(tk.Toplevel):
                       font=(UI_FONT,9),wraplength=520,justify='left',anchor='w')
         note.pack(fill='x',padx=14,pady=12)
         self._wrapping_labels.append(note)
+        filters=tk.Frame(parent,bg=BG2);filters.pack(fill='x',padx=12,pady=(0,6))
+        self.icon_search=tk.StringVar()
+        RoundedEntry(filters,textvariable=self.icon_search,placeholder='搜索名称…',bg=BG3,fg=TEXT,
+                     insertbackground=TEXT,font=(UI_FONT,9),width=14).pack(side='left',fill='x',expand=True,padx=(0,8))
+        self.icon_group=tk.StringVar(value='全部')
+        self.group_picker=ttk.Combobox(filters,textvariable=self.icon_group,values=['全部',*ICON_GROUPS],state='readonly',width=14)
+        self.group_picker.pack(side='right')
+        self.group_picker.bind('<<ComboboxSelected>>',self._filter_icons)
+        colors=tk.Frame(parent,bg=BG2);colors.pack(fill='x',padx=12,pady=(0,6))
+        tk.Label(colors,text='图标颜色',bg=BG2,fg=TEXT2,font=(UI_FONT,9)).pack(side='left',padx=(0,6))
+        self.color_swatch=tk.Label(colors,bg=self.icon_color.get(),width=2,relief='flat');self.color_swatch.pack(side='left',padx=(0,6))
+        RoundedEntry(colors,textvariable=self.icon_color,bg=BG3,fg=TEXT,insertbackground=TEXT,
+                     width=8,font=(UI_FONT,9)).pack(side='left',padx=(0,6))
+        ActionButton(colors,text='应用',command=self._apply_icon_color,bg=BG3,fg=TEXT2,minwidth=48,padx=8).pack(side='left',padx=(0,6))
+        ActionButton(colors,text='选颜色…',command=self._choose_icon_color,bg=BG3,fg=TEXT2,minwidth=70,padx=8).pack(side='left')
+        self.icon_count_label=tk.Label(parent,text='',bg=BG2,fg=TEXT3,font=(UI_FONT,8),anchor='w')
+        self.icon_count_label.pack(fill='x',padx=14,pady=(0,3))
         wrap=tk.Frame(parent,bg=BG2);wrap.pack(fill='both',expand=True,padx=12)
         canvas=tk.Canvas(wrap,bg=BG2,highlightthickness=0,bd=0,yscrollincrement=18)
         scrollbar=Scrollbar(wrap,command=canvas.yview)
@@ -967,13 +988,11 @@ class IconPickerDialog(tk.Toplevel):
         canvas.bind('<Configure>',lambda event:canvas.itemconfigure(slot,width=event.width))
         grid.bind('<Configure>',lambda event:canvas.configure(scrollregion=canvas.bbox('all')))
         self.lucide_canvas=canvas
+        self._lucide_grid=grid
         self._lucide_photos=[]
         self._lucide_buttons={}
-        choices=[('file-code-2','代码脚本'),('file-text','文档'),('folder','文件夹'),('package','脚本库'),
-                 ('play','运行'),('wrench','工具'),('settings-2','设置'),('search','搜索'),
-                 ('shield-check','安全'),('zap','快捷工具'),('copy','复制'),('image','图片')]
-        for index,(name,label) in enumerate(choices):
-            photo=tk.PhotoImage(master=self,data=icon_bytes(name,28,ACCENT3),format='png')
+        for index,(name,label) in enumerate(ICON_CHOICES):
+            photo=tk.PhotoImage(master=self,data=icon_bytes(name,28,self.icon_color.get(),literal=True),format='png')
             self._lucide_photos.append(photo)
             button=ActionButton(grid,text=label,image=photo,compound='top',bg=BG3,fg=TEXT2,relief='flat',
                       activebackground=BG4,padx=12,pady=5,font=(UI_FONT,9),
@@ -981,13 +1000,54 @@ class IconPickerDialog(tk.Toplevel):
             button.grid(row=index//4,column=index%4,sticky='nsew',padx=4,pady=4)
             self._lucide_buttons[name]=button
         for column in range(4):grid.columnconfigure(column,weight=1)
+        self._search_icon_trace=self.icon_search.trace_add('write',self._filter_icons)
+        self.bind('<Destroy>',self._dispose_icon_search,add='+')
+        self._filter_icons()
+
+    def _dispose_icon_search(self,event):
+        if event.widget==self:self.icon_search.trace_remove('write',self._search_icon_trace)
+
+    def _filter_icons(self,*args):
+        query=self.icon_search.get().strip().lower()
+        group=self.icon_group.get()
+        allowed={name for name,label in ICON_GROUPS[group]} if group in ICON_GROUPS else ICON_NAMES
+        visible=[name for name,label in ICON_CHOICES if name in allowed and (not query or query in name or query in label)]
+        for button in self._lucide_buttons.values():button.grid_remove()
+        for index,name in enumerate(visible):
+            self._lucide_buttons[name].grid(row=index//4,column=index%4,sticky='nsew',padx=4,pady=4)
+        self._visible_icons=visible
+        self.icon_count_label.configure(text=f'{len(visible)} / {len(ICON_CHOICES)} 个图标' if visible else '没有匹配的图标，请换个关键词')
+        self.lucide_canvas.yview_moveto(0)
+
+    def _apply_icon_color(self):
+        try:color=normalize_icon_color(self.icon_color.get().strip())
+        except ValueError as error:
+            messagebox.showerror('颜色格式错误',str(error),parent=self);return False
+        self.icon_color.set(color);self.color_swatch.configure(bg=color)
+        self._lucide_photos=[]
+        for name,button in self._lucide_buttons.items():
+            photo=tk.PhotoImage(master=self,data=icon_bytes(name,28,color,literal=True),format='png')
+            self._lucide_photos.append(photo);button.configure(image=photo)
+        name,_=icon_selection(self.ico_var.get())
+        if name:return self._select_lucide(name)
+        return True
+
+    def _choose_icon_color(self):
+        try:initial=normalize_icon_color(self.icon_color.get().strip())
+        except ValueError:initial=DEFAULT_ICON_COLOR
+        result=colorchooser.askcolor(color=initial,parent=self,title='选择图标颜色')[1]
+        if result:
+            self.icon_color.set(result);self._apply_icon_color()
 
     def _select_lucide(self,name):
         for key,button in self._lucide_buttons.items():button.configure(bg='#4c368b' if key==name else BG3)
         try:
-            self.ico_var.set(persistent_lucide_icon(name));self.sel_emoji.set('');self._upd_prev()
+            color=normalize_icon_color(self.icon_color.get().strip())
+            self.ico_var.set(persistent_lucide_icon(name,color));self.sel_emoji.set('');self._upd_prev()
+            return True
         except Exception as error:
             messagebox.showerror('图标保存失败',str(error),parent=self)
+            return False
 
     def _build_emoji(self, parent):
         self._ecells = []
@@ -1120,10 +1180,14 @@ class IconPickerDialog(tk.Toplevel):
             except (OSError,ValueError):pass
         self.prev_lbl.config(image=self._preview_photo or '',compound='left')
         for name,button in getattr(self,'_lucide_buttons',{}).items():
-            button.configure(bg='#4c368b' if i and Path(i).stem=='lucide-'+name else BG3)
+            selected,_=icon_selection(i)
+            button.configure(bg='#4c368b' if name==selected else BG3)
 
     def _confirm(self):
         e, i = self.sel_emoji.get(), self.ico_var.get()
+        if icon_selection(i)[0]:
+            if not self._apply_icon_color():return
+            i=self.ico_var.get()
         if e:   self.result = {"type": "emoji", "value": e}
         elif i: self.result = {"type": "ico",   "value": i}
         else:   self.result = {"type": "none",  "value": ""}
@@ -1778,7 +1842,7 @@ class PyMenuManager(tk.Tk):
         self._startup=StartupFeedback(self)
         try:
             self.title(f"PyMenu Manager  {VERSION}")
-            if IS_WINDOWS:self.iconbitmap(default=str(ASSETS/'menu-icons/zap.ico'))
+            install_app_icons(self)
             self.configure(bg=BG)
             self.minsize(min(1080,self.winfo_screenwidth()-40),min(660,self.winfo_screenheight()-80))
             self.library = ScriptLibrary(LIBRARY_DIR)
@@ -1937,7 +2001,7 @@ class PyMenuManager(tk.Tk):
         header = tk.Frame(self, bg=BG2)
         header.pack(fill='x')
         brand = tk.Frame(header, bg=BG2); brand.pack(side='left', padx=16, pady=14)
-        icon_label(brand, 'zap', ACCENT3, BG2, size=26).pack(side='left', padx=(0,8))
+        application_logo_label(brand,bg=BG2).pack(side='left',padx=(0,8))
         tk.Label(brand, text='PyMenu Manager', bg=BG2, fg=TEXT, font=(UI_FONT,14,'bold')).pack(side='left')
         tk.Label(brand, text=VERSION, bg=BG2, fg=ACCENT3, font=(UI_FONT,9,'bold')).pack(side='left',padx=(8,10))
         self.subtitle=tk.Label(brand,text='· Finder 快速操作与脚本库' if IS_MAC else '· Python 脚本右键菜单集成工具',bg=BG2,fg=TEXT2,font=(UI_FONT,9));self.subtitle.pack(side='left')
